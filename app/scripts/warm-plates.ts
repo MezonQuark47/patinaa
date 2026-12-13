@@ -3,7 +3,7 @@
  * holds them all and no visitor waits for one to be drawn. Plates minted
  * later are drawn on their first view.
  *
- *   npm run warm:plates -- https://patinaa.vercel.app
+ *   npm run warm:plates -- https://patinaa.xyz
  *
  * The plate route only draws addresses the site signed with its own key, so
  * they are read off the site's own pages: every page in its sitemap, each
@@ -37,7 +37,7 @@ async function text(url: string) {
 
 async function main() {
   const site = (process.argv[2] ?? "").replace(/\/$/, "");
-  if (!/^https?:\/\//.test(site)) throw new Error("Pass the site's address, e.g. https://patinaa.vercel.app");
+  if (!/^https?:\/\//.test(site)) throw new Error("Pass the site's address, e.g. https://patinaa.xyz");
 
   const sitemap = await text(`${site}/sitemap.xml`);
   // The sitemap names the production domain; read the same paths from the address given.

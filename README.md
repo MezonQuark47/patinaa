@@ -2,7 +2,7 @@
 
 An NFT market on [Thru](https://thru.org). Pieces are listed in THRU or THRUSD, held by a per-piece listing account while on sale, and settled in one transaction: payment to the seller, a 2.5% fee to the treasury, the creator's earnings, and the piece to the buyer. Anyone can also make an escrowed offer on any piece, listed or not, and owners can put a piece up for a timed auction instead of a fixed price. Creators can sell new work through drops, which mint each piece to the collector who pays for it.
 
-Runs on **betanet**. Live at [patinaa.vercel.app](https://patinaa.vercel.app); the source is at [github.com/MezonQuark47/patina](https://github.com/MezonQuark47/patina).
+Runs on **betanet**. Live at [patinaa.xyz](https://patinaa.xyz); the source is at [github.com/MezonQuark47/patinaa](https://github.com/MezonQuark47/patinaa).
 
 | | Address |
 | --- | --- |

@@ -6,7 +6,7 @@ export const CONTACT = {
 };
 
 /** Patinaa's source code, public. */
-export const SOURCE_URL = "https://github.com/MezonQuark47/patina";
+export const SOURCE_URL = "https://github.com/MezonQuark47/patinaa";
 
 export const mailto = (subject: string, body: string) =>
   `mailto:${CONTACT.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
