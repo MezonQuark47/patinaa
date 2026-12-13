@@ -138,6 +138,13 @@
   font-size: clamp(44px, 5.4vw, 104px);
   line-height: 0.92;
   letter-spacing: -0.045em;
+  margin-bottom: -0.16em;
+}
+
+/* The line box is tighter than the letters, so the mask would cut the tail of
+   the g. The line gets that room back inside the mask and gives it up below. */
+.heroTitle [data-rise] {
+  padding-bottom: 0.16em;
 }
 
 .heroText {

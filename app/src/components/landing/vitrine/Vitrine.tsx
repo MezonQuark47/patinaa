@@ -11,7 +11,7 @@ import { Magnetic } from "../Magnetic";
 import { Vitrine as Scene, type Shape } from "./glass";
 import s from "./vitrine.module.css";
 
-const WORDS = ["PATINAA", "IN PLAIN\nSIGHT", "BOUND\nTOGETHER", "YOURS\nALONE", "STEP\nINSIDE"];
+const WORDS = ["Patinaa", "IN PLAIN\nSIGHT", "BOUND\nTOGETHER", "YOURS\nALONE", "STEP\nINSIDE"];
 const RAIL = ["Patinaa", "In plain sight", "Bound together", "Yours alone", "Step inside"];
 const STOPS = [0.12, 0.34, 0.56, 0.78];
 
