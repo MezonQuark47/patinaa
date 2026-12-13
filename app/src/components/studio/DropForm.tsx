@@ -282,7 +282,7 @@ function Editor({
       // On betanet an open edition still stops where the collection's room ends.
       const cap = open ? room : BigInt(supply.trim() || "0");
       if (!open && (cap < 1n || cap > room)) {
-        throw new Error(`Supply has to be between 1 and ${room}: Patina shows up to ${PIECES_PER_COLLECTION} pieces per collection on betanet.`);
+        throw new Error(`Supply has to be between 1 and ${room}: Patinaa shows up to ${PIECES_PER_COLLECTION} pieces per collection on betanet.`);
       }
       if (open && !runMs) throw new Error("An open edition needs an end date.");
       if (open && runMs === KEEP && existing && !existing.endSlot) throw new Error("An open edition needs an end date.");
@@ -333,7 +333,7 @@ function Editor({
     }
 
     setSending(true);
-    const done = await batch.run(steps, existing ? `Update the drop for ${collection.label} on Patina` : `Open a drop for ${collection.label} on Patina`);
+    const done = await batch.run(steps, existing ? `Update the drop for ${collection.label} on Patinaa` : `Open a drop for ${collection.label} on Patinaa`);
     if (!done.includes("drop")) return;
     setPublished(true);
     await fetch("/api/refresh", { method: "POST", body: JSON.stringify({ mint: collection.address, owner: address }) }).catch(() => undefined);
@@ -479,7 +479,7 @@ function Editor({
             Anyone can mint until the end date. On betanet it stops at {room.toString()}, the room left in the collection.
           </p>
         ) : (
-          <Field label="Number of items" help={`Up to ${room.toString()}: Patina shows up to ${PIECES_PER_COLLECTION} pieces per collection on betanet.`}>
+          <Field label="Number of items" help={`Up to ${room.toString()}: Patinaa shows up to ${PIECES_PER_COLLECTION} pieces per collection on betanet.`}>
             <input className={c.input} value={supply} onChange={(e) => setSupply(e.target.value.replace(/\D/g, ""))} inputMode="numeric" />
           </Field>
         )}
@@ -583,7 +583,7 @@ function Editor({
       </Section>
 
       <p className={c.help}>
-        The terms can change until the first mint and are fixed after. Patina keeps 2.5% of each mint; the rest goes to you.
+        The terms can change until the first mint and are fixed after. Patinaa keeps 2.5% of each mint; the rest goes to you.
       </p>
 
       <ProgressDialog

@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
-export const alt = "Patina, the NFT marketplace on Thru";
+export const alt = "Patinaa, the NFT marketplace on Thru";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -88,7 +88,7 @@ export default async function Image() {
         >
           <div style={{ display: "flex", alignItems: "center" }}>
             <Mark size={34} />
-            <span style={{ fontFamily: "Funnel Display", fontSize: 34, letterSpacing: -1, marginLeft: 12 }}>Patina</span>
+            <span style={{ fontFamily: "Funnel Display", fontSize: 34, letterSpacing: -1, marginLeft: 12 }}>Patinaa</span>
           </div>
           <span style={{ fontFamily: "Red Hat Mono", fontSize: 16, letterSpacing: 2.5, color: TEXT_3 }}>
             LISTINGS · OFFERS · AUCTIONS · DROPS

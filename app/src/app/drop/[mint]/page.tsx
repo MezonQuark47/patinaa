@@ -103,7 +103,7 @@ export default async function DropPage(props: PageProps<"/drop/[mint]">) {
               </p>
               <h1>
                 <NameText text={name} />
-                {drop.verified && <Verified size={28} title="Verified by Patina" />}
+                {drop.verified && <Verified size={28} title="Verified by Patinaa" />}
               </h1>
               <p className={s.by}>
                 <Link href={`/u/${drop.creator}`}>

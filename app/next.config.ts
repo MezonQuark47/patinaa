@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-// No page may frame Patina: a buy button under someone else's overlay is the
+// No page may frame Patinaa: a buy button under someone else's overlay is the
 // one click-jacking target here. The wallet's own iframe is unaffected.
 const security = [
   { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'" },

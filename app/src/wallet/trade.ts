@@ -599,7 +599,7 @@ export async function profileCall(thru: Thru, owner: string, fields: ProfileFiel
     readWrite: [profile],
     readOnly: [owner],
     stateUnits: exists ? 0 : 1,
-    label: "Update your Patina profile",
+    label: "Update your Patinaa profile",
     build: async (at) => setProfileIx(at, { ...fields, profile, owner, proof: exists ? undefined : await creationProof(thru, profile) }),
   };
 }

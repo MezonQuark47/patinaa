@@ -55,7 +55,7 @@ export function useBatch() {
           session = await wallet.createSigningSession({
             walletAddress: address,
             durationSeconds: SESSION_SECONDS,
-            review: { appName: "Patina", instruction: purpose },
+            review: { appName: "Patinaa", instruction: purpose },
           });
           signer = session;
         } catch (err) {

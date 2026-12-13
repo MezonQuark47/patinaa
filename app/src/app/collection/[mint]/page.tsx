@@ -67,7 +67,7 @@ export default async function CollectionPage(props: PageProps<"/collection/[mint
             <div className={s.titles}>
               <h1 className={s.name}>
                 <NameText text={detail.name ?? "Untitled collection"} />
-                {detail.verified && <Verified size={30} title="Verified by Patina" />}
+                {detail.verified && <Verified size={30} title="Verified by Patinaa" />}
               </h1>
               <p className={s.by}>
                 <Link href={`/u/${detail.creator}`}>
@@ -124,7 +124,7 @@ export default async function CollectionPage(props: PageProps<"/collection/[mint
               )}
             </ul>
             {!detail.verified && (info.website || info.x) && (
-              <p className={s.unverified}>Links are set by the collection&apos;s creator and have not been checked by Patina.</p>
+              <p className={s.unverified}>Links are set by the collection&apos;s creator and have not been checked by Patinaa.</p>
             )}
           </section>
         )}
@@ -133,7 +133,7 @@ export default async function CollectionPage(props: PageProps<"/collection/[mint
 
         {detail.nextId > PIECES_PER_COLLECTION && (
           <p className={s.capped}>
-            Showing the first {PIECES_PER_COLLECTION} of {detail.minted} pieces. On betanet Patina reads up to {PIECES_PER_COLLECTION} pieces
+            Showing the first {PIECES_PER_COLLECTION} of {detail.minted} pieces. On betanet Patinaa reads up to {PIECES_PER_COLLECTION} pieces
             per collection; the rest stay on chain but are not listed here.
           </p>
         )}

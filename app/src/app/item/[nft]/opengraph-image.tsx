@@ -9,7 +9,7 @@ import { isAddress } from "@/lib/limit";
 import { safeFetch } from "@/lib/safe-fetch";
 import { seedFrom } from "@/lib/plate-params";
 
-export const alt = "A piece on Patina";
+export const alt = "A piece on Patinaa";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -66,7 +66,7 @@ export default async function Image({ params }: { params: Promise<{ nft: string 
 
   const piece = detail?.piece;
   const art = await inline(piece?.meta.image ?? null);
-  const name = piece?.meta.name ?? (piece ? `#${piece.id}` : "Patina");
+  const name = piece?.meta.name ?? (piece ? `#${piece.id}` : "Patinaa");
   const listing = detail?.listing?.open ? detail.listing : null;
   const price = listing ? `${fromRaw(BigInt(listing.price), listing.currency)} ${listing.currency}` : "Not listed";
 
@@ -94,7 +94,7 @@ export default async function Image({ params }: { params: Promise<{ nft: string 
         <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", paddingLeft: 56 }}>
           <div style={{ display: "flex", flexDirection: "column" }}>
             <span style={{ fontFamily: "Fragment Mono", fontSize: 20, letterSpacing: 3, color: "#c27b4e" }}>
-              {piece ? accession(piece.mint, piece.id) : "PATINA"}
+              {piece ? accession(piece.mint, piece.id) : "PATINAA"}
             </span>
             <span style={{ fontFamily: "Caslon Italic", fontSize: 84, lineHeight: 1, marginTop: 26, letterSpacing: -2 }}>{name}</span>
             <span style={{ fontFamily: "Fragment Mono", fontSize: 22, color: "#a99e8a", marginTop: 22 }}>
@@ -117,7 +117,7 @@ export default async function Image({ params }: { params: Promise<{ nft: string 
                 borderTop: "1px solid rgba(236,228,212,0.16)",
               }}
             >
-              <span style={{ fontFamily: "Caslon", fontSize: 40, letterSpacing: -1 }}>Patina</span>
+              <span style={{ fontFamily: "Caslon", fontSize: 40, letterSpacing: -1 }}>Patinaa</span>
               <span style={{ fontFamily: "Fragment Mono", fontSize: 16, color: "#74b3a0", letterSpacing: 2 }}>ON THRU</span>
             </div>
           </div>

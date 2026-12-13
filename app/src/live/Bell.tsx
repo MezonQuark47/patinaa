@@ -21,7 +21,7 @@ const alertsNow = (): Alerts => (typeof Notification === "undefined" ? "unsuppor
 
 /**
  * Notices for the connected wallet: sales, bids and offers on its pieces, being
- * outbid, and news on watched pieces. They arrive while a Patina tab is open.
+ * outbid, and news on watched pieces. They arrive while a Patinaa tab is open.
  */
 export function Bell() {
   const router = useRouter();
@@ -141,7 +141,7 @@ export function Bell() {
           ) : (
             <p className={s.empty}>
               No notifications yet. Sales, bids and offers on your items, updates on items in your watchlist, and price
-              alerts for collections you follow show up here while Patina is open.
+              alerts for collections you follow show up here while Patinaa is open.
             </p>
           )}
 

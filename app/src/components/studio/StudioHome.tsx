@@ -20,7 +20,7 @@ function ClockIcon() {
   );
 }
 
-/** The two ways to make something on Patina, then what you have already made. */
+/** The two ways to make something on Patinaa, then what you have already made. */
 export function StudioHome() {
   return (
     <WalletGate>

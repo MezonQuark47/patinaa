@@ -53,7 +53,7 @@ export const auctionAddress = (nft: string) =>
 export const claimAddress = (owner: string) =>
   pda(PROGRAM.market, deriveAddress([text("patina.claim"), decodeAddress(owner)]).bytes);
 
-/** What a collection says about itself, and whether Patina has verified it. */
+/** What a collection says about itself, and whether Patinaa has verified it. */
 export const infoAddress = (mint: string) => pda(PROGRAM.market, deriveAddress([text("patina.info"), decodeAddress(mint)]).bytes);
 
 /** A wallet's public profile. */

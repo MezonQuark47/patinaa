@@ -288,7 +288,7 @@ export function decodeVault(data: Uint8Array): { usdAccount: string } | null {
 export const INFO_SIZE = 450;
 
 export type CollectionInfo = {
-  /** Set by Patina's admin; only counts while the collection still has the name it was verified under. */
+  /** Set by Patinaa's admin; only counts while the collection still has the name it was verified under. */
   verified: boolean;
   mint: string;
   verifiedSlot: bigint;

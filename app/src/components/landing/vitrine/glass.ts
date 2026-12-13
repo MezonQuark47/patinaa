@@ -164,8 +164,10 @@ export class Vitrine {
   }
 
   /**
-   * Paints each word once, in the page's display face. The first spans the wall;
-   * the rest stay narrow enough to sit behind the glass and clear of the copy.
+   * Paints each word once, in the page's display face. The first spans the view:
+   * the wall runs past the screen's edges, so two thirds of it is about as wide
+   * as a laptop screen shows. The rest stay narrow enough to sit behind the
+   * glass and clear of the copy.
    */
   setWords(words: string[], family: string) {
     this.words.forEach((t) => t.dispose());
@@ -179,7 +181,7 @@ export class Vitrine {
       g.font = `300 ${size}px ${family}`;
       g.letterSpacing = `${-size * 0.03}px`;
       const widest = Math.max(...lines.map((l) => g.measureText(l).width));
-      size = Math.min(size, (size * c.width * (i === 0 ? 0.86 : 0.4)) / widest);
+      size = Math.min(size, (size * c.width * (i === 0 ? 0.67 : 0.4)) / widest);
       g.font = `300 ${size}px ${family}`;
       g.letterSpacing = `${-size * 0.03}px`;
       g.textAlign = "center";

@@ -34,7 +34,7 @@ export function cleanText(value: string | null | undefined, limit = TEXT_LIMIT):
   return text ? text.slice(0, limit) : null;
 }
 
-/** Patina-minted plates pack everything into the 256-byte URI slot. */
+/** Patinaa-minted plates pack everything into the 256-byte URI slot. */
 export function plateUri(seed: string, name: string, collection: string) {
   const qs = new URLSearchParams({ n: name, c: collection }).toString();
   const uri = `patina:plate/${seed}?${qs}`;
@@ -44,7 +44,7 @@ export function plateUri(seed: string, name: string, collection: string) {
 
 /**
  * Names that fill a whole line of a page's title, uncut, still read as names;
- * past this they are cut short. Patina's own forms ask for far less, but a
+ * past this they are cut short. Patinaa's own forms ask for far less, but a
  * piece minted elsewhere can name itself anything.
  */
 const NAME_LIMIT = 80;

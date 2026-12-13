@@ -11,8 +11,8 @@ import { Magnetic } from "../Magnetic";
 import { Vitrine as Scene, type Shape } from "./glass";
 import s from "./vitrine.module.css";
 
-const WORDS = ["PATINA", "IN PLAIN\nSIGHT", "BOUND\nTOGETHER", "YOURS\nALONE", "STEP\nINSIDE"];
-const RAIL = ["Patina", "In plain sight", "Bound together", "Yours alone", "Step inside"];
+const WORDS = ["PATINAA", "IN PLAIN\nSIGHT", "BOUND\nTOGETHER", "YOURS\nALONE", "STEP\nINSIDE"];
+const RAIL = ["Patinaa", "In plain sight", "Bound together", "Yours alone", "Step inside"];
 const STOPS = [0.12, 0.34, 0.56, 0.78];
 
 /** `settled`: market program transactions in the last 24 hours, or null when the chain did not answer in time. */
@@ -211,7 +211,7 @@ export function Vitrine({ chain }: { chain: ChainPulse }) {
             <h2 className={s.stepTitle}>Yours alone.</h2>
             <p className={s.stepText}>
               Sign in and sign trades with a passkey on your own device. No seed phrase to store, no browser extension to
-              install, and Patina never sees your keys.
+              install, and Patinaa never sees your keys.
             </p>
             <ul className={s.facts}>
               <li>Passkey wallet</li>

@@ -96,7 +96,7 @@ export async function sendThroughWallet(
     readWriteAddresses: ctx.readWriteAddresses,
     readOnlyAddresses: ctx.readOnlyAddresses,
     stateUnits: call.stateUnits ?? 0,
-    review: { appName: "Patina", programAddress: call.program, instruction: call.label },
+    review: { appName: "Patinaa", programAddress: call.program, instruction: call.label },
   });
 
   onStage?.("submit");

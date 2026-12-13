@@ -132,7 +132,7 @@ function Settings({ collection, picker, usdMint, onSaved }: { collection: MyColl
     if (!steps.length) return;
     setSaved(false);
     setDialog(true);
-    const done = await batch.run(steps, `Update ${title} on Patina`);
+    const done = await batch.run(steps, `Update ${title} on Patinaa`);
     if (!done.length) return;
     setSaved(done.length === steps.length);
     await fetch("/api/refresh", { method: "POST", body: JSON.stringify({ mint: collection.address, owner: address }) }).catch(() => undefined);
@@ -224,7 +224,7 @@ function Settings({ collection, picker, usdMint, onSaved }: { collection: MyColl
         <Field label="Name" help="Shown on the collection page and in search.">
           <input className={c.input} value={name} maxLength={48} onChange={(e) => setName(e.target.value)} />
         </Field>
-        <Field label="Creator earnings" note={`${(bps / 100).toFixed(1)}%`} help="Paid to you in the sale's currency whenever a piece sells on Patina. Other marketplaces set their own rules.">
+        <Field label="Creator earnings" note={`${(bps / 100).toFixed(1)}%`} help="Paid to you in the sale's currency whenever a piece sells on Patinaa. Other marketplaces set their own rules.">
           <input type="range" className={c.range} min={0} max={1000} step={50} value={bps} onChange={(e) => setBps(Number(e.target.value))} style={{ "--fill": `${bps / 10}%` } as CSSProperties} />
         </Field>
       </Section>
@@ -234,7 +234,7 @@ function Settings({ collection, picker, usdMint, onSaved }: { collection: MyColl
         help={
           info?.verified ? (
             <>
-              <Verified size={13} /> Verified. Changing a link removes the badge until Patina checks the new one.
+              <Verified size={13} /> Verified. Changing a link removes the badge until Patinaa checks the new one.
             </>
           ) : (
             <>
@@ -257,7 +257,7 @@ function Settings({ collection, picker, usdMint, onSaved }: { collection: MyColl
             <input className={c.input} value={discord} onChange={(e) => setDiscord(e.target.value)} placeholder="discord.gg/…" />
           </Field>
         </div>
-        {linksChanged && <p className={c.help}>Saving removes the verified badge until Patina checks the new links.</p>}
+        {linksChanged && <p className={c.help}>Saving removes the verified badge until Patinaa checks the new links.</p>}
       </Section>
 
       <ProgressDialog

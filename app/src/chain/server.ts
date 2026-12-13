@@ -213,7 +213,7 @@ export type Piece = {
   meta: PieceMeta;
   traits: Trait[];
   transferable: boolean;
-  /** The piece's collection carries Patina's verified badge. */
+  /** The piece's collection carries Patinaa's verified badge. */
   verified: boolean;
 };
 
@@ -591,7 +591,7 @@ export async function collectionsRunBy(owner: string, mints: string[]): Promise<
  * There is no owner index for NFT accounts, and betanet keeps only a day or
  * two of history. So a wallet's pieces and collections are found two ways: its
  * own recent history, where every NFT it minted, bought or received shows up
- * as a writable account, and every collection Patina knows of, read piece by
+ * as a writable account, and every collection Patinaa knows of, read piece by
  * piece. Only a collection the site has never seen, which the wallet has not
  * touched lately, is missed; finding that one needs an indexer.
  */

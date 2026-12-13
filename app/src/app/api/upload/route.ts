@@ -35,7 +35,7 @@ export async function POST(req: Request) {
       }))
       .filter((a: { trait_type: string | null; value: string | null }) => a.trait_type && a.value)
       .slice(0, MAX_TRAITS);
-    // The fields marketplaces read (OpenSea's metadata standard); Patina reads `collection` too.
+    // The fields marketplaces read (OpenSea's metadata standard); Patinaa reads `collection` too.
     const doc = {
       name,
       ...(description && { description }),

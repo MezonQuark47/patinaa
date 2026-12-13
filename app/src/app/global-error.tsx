@@ -8,10 +8,10 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
   return (
     <html lang="en">
       <body style={{ margin: 0, background: "#ecebe7", color: "#101113", fontFamily: "system-ui, sans-serif" }}>
-        <title>Patina</title>
+        <title>Patinaa</title>
         <main style={{ display: "grid", placeItems: "center", minHeight: "100vh", padding: 24, textAlign: "center" }}>
           <div style={{ display: "grid", gap: 12, maxWidth: 420 }}>
-            <h1 style={{ margin: 0, fontSize: 28, fontWeight: 500, letterSpacing: "-0.02em" }}>Patina could not load</h1>
+            <h1 style={{ margin: 0, fontSize: 28, fontWeight: 500, letterSpacing: "-0.02em" }}>Patinaa could not load</h1>
             <p style={{ margin: 0, color: "#4a4b50", lineHeight: 1.5 }}>Something went wrong while starting the page. Trying again usually fixes it.</p>
             <button
               onClick={() => retry()}

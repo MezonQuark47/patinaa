@@ -20,7 +20,7 @@ export function useSession() {
   const { thru } = useThru();
   const address = isConnected ? (selectedAccount?.address ?? null) : null;
 
-  const signIn = useCallback(() => connect({ metadata: { appId: window.location.origin, appName: "Patina" } }), [connect]);
+  const signIn = useCallback(() => connect({ metadata: { appId: window.location.origin, appName: "Patinaa" } }), [connect]);
 
   return { address, thru, wallet, signIn, disconnect, isConnecting, openAccountMenu };
 }
@@ -48,7 +48,7 @@ export function useTx() {
             .createSigningSession({
               walletAddress: address,
               durationSeconds: CREATE_SESSION_SECONDS,
-              review: { appName: "Patina", instruction: call.label },
+              review: { appName: "Patinaa", instruction: call.label },
             })
             .catch((err) => {
               if (declined(err)) throw err;

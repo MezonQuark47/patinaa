@@ -1,5 +1,5 @@
 /**
- * Exhibitions are curated by the Patina team and live in the repository: a show
+ * Exhibitions are curated by the Patinaa team and live in the repository: a show
  * is a short essay and a few rooms, each hung from one collection. A room can
  * name the pieces it wants; otherwise it shows the whole collection.
  */
@@ -28,12 +28,12 @@ export const EXHIBITIONS: Exhibition[] = [
     slug: "slow-metal",
     title: "Slow Metal",
     dek: "Generative plates that age the way bronze does: by weather, by time, by being handled.",
-    curator: "Patina",
+    curator: "Patinaa",
     opens: "2026-12-10",
     essay: [
       "Every plate in this show begins as the same thing: a sheet of copper alloy, drawn from a seed. What happens next is chemistry. Some seeds spread verdigris in wide continents across the surface; others keep a bright skin and only bloom at the edges. None of it is painted. The pattern is the metal's own record of how it was made.",
       "The two collections hung here were cast by different hands and read differently. Foundry Proofs stays close to the furnace: quench lines, sprues, the first pour. Harbour Bells takes the same metal down to the water, where salt does the work. Seen side by side, they make the case that a generative system is not one look but a material with a temperament.",
-      "The show closes with two lots that went under the hammer on Patina. Their provenance, like every piece here, is on chain: who cast it, who held it, what it sold for.",
+      "The show closes with two lots that went under the hammer on Patinaa. Their provenance, like every piece here, is on chain: who cast it, who held it, what it sold for.",
     ],
     rooms: [
       {
@@ -50,7 +50,7 @@ export const EXHIBITIONS: Exhibition[] = [
       },
       {
         title: "Under the hammer",
-        text: "Two lots sold at auction on Patina, each bid written to the chain as it came in.",
+        text: "Two lots sold at auction on Patinaa, each bid written to the chain as it came in.",
         collection: "taCXd6PdN57gRKHHsyiAhjCFLjFJFVYGxzEDIVBXqvgyoj",
         pieces: ["Lot 1, Bell Bronze", "Lot 2, Speculum"],
       },

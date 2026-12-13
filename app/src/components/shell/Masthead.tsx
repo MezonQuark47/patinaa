@@ -44,9 +44,9 @@ export function Masthead() {
   return (
     <>
       <header className={s.bar} data-home={home} data-scrolled={scrolled}>
-        <Link href="/" className={s.brand} aria-label="Patina home">
+        <Link href="/" className={s.brand} aria-label="Patinaa home">
           <Mark />
-          <span className={s.word}>Patina</span>
+          <span className={s.word}>Patinaa</span>
         </Link>
 
         <Search />

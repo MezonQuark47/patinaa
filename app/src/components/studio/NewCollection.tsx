@@ -88,7 +88,7 @@ function Form({ usdMint, next }: { usdMint: string | null; next: "mint" | "drop"
     }
 
     setOpen(true);
-    const done = await batch.run(steps, `Create the collection “${title}” on Patina`);
+    const done = await batch.run(steps, `Create the collection “${title}” on Patinaa`);
     // The rows show what went wrong; nothing more to do until the collection exists.
     if (!done.includes("create")) return;
     rememberCollection(mint, title);
@@ -123,7 +123,7 @@ function Form({ usdMint, next }: { usdMint: string | null; next: "mint" | "drop"
     <CreateFrame
       step="New collection"
       title="Create a collection"
-      intro="A collection holds your pieces under one name. Patina creates it in your wallet now; you add pieces to it, or sell them through a drop, after."
+      intro="A collection holds your pieces under one name. Patinaa creates it in your wallet now; you add pieces to it, or sell them through a drop, after."
       aside={
         <>
           <div className={c.preview}>

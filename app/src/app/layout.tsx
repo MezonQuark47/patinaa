@@ -10,7 +10,7 @@ const text = Funnel_Sans({ subsets: ["latin"], style: ["normal", "italic"], vari
 const mono = Red_Hat_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
-  title: { default: "Patina · NFT marketplace on Thru", template: "%s · Patina" },
+  title: { default: "Patinaa · NFT marketplace on Thru", template: "%s · Patinaa" },
   description:
     "Discover, collect and sell NFTs on Thru. Buy now, make offers or bid in timed auctions, with every trade settled in one transaction and recorded on chain.",
 };

@@ -15,7 +15,7 @@ export default async function CollectionsPage() {
   return (
     <>
       <PageHead title="Collections">
-        <p>Every collection trading on Patina. Rank by volume or by how far the floor moved, over a day, a week, a month or all time.</p>
+        <p>Every collection trading on Patinaa. Rank by volume or by how far the floor moved, over a day, a week, a month or all time.</p>
       </PageHead>
       <main className={s.page} style={{ paddingTop: 0 }}>
         <CollectionTable rows={rows} />

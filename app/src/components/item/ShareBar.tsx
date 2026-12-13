@@ -16,7 +16,7 @@ export function ShareBar({ address, name }: { address: string; name: string }) {
     setTimeout(() => setCopied(false), 1600);
   };
 
-  const text = encodeURIComponent(`${name}, on Patina`);
+  const text = encodeURIComponent(`${name}, on Patinaa`);
   const intent = `https://x.com/intent/post?text=${text}`;
 
   return (

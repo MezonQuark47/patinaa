@@ -104,7 +104,7 @@ export function OffersTab({
           <Rows rows={made} verb="Manage" />
         ) : (
           <p className={s.muted}>
-            No active offers. You can make an offer on any item on <Link href="/market">Patina</Link>, listed or not.
+            No active offers. You can make an offer on any item on <Link href="/market">Patinaa</Link>, listed or not.
           </p>
         )}
       </section>

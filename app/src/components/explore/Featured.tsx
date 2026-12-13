@@ -42,7 +42,7 @@ export function Featured({ rows }: { rows: CollectionRow[] }) {
             <p className={s.tag}>Featured collection</p>
             <h2 className={s.name} data-long={(c.name ?? "Untitled collection").length > LONG_TITLE || undefined}>
               <NameText text={c.name ?? "Untitled collection"} />
-              {c.verified && <Verified size={30} title="Verified by Patina" />}
+              {c.verified && <Verified size={30} title="Verified by Patinaa" />}
             </h2>
             {c.authority && (
               <p className={s.by}>

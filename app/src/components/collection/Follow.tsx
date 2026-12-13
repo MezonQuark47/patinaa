@@ -13,7 +13,7 @@ import { Select } from "@/components/shell/Select";
 /**
  * Follow a collection, optionally with a price alert. Alerts are matched in the
  * browser against the live event feed and arrive through the bell, so they need
- * Patina open and a wallet connected; nothing is sent anywhere.
+ * Patinaa open and a wallet connected; nothing is sent anywhere.
  */
 export function Follow({ mint, name, currencies }: { mint: string; name: string; currencies: Currency[] }) {
   const { get } = useFollowed();

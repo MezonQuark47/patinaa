@@ -170,7 +170,7 @@ export function HeldShelf({
       key: p.address,
       prepare: () => listCall(thru, { address: p.address, mint: p.mint, name: pieceName(p) }, priceOf(p)!, currency, payout),
     }));
-    const done = await batch.run(steps, `List ${steps.length} items on Patina`);
+    const done = await batch.run(steps, `List ${steps.length} items on Patinaa`);
     if (done.length) {
       await forgetAfter(done, address);
       sel.drop(done);
@@ -342,7 +342,7 @@ export function ListedShelf({ listings, onChanged }: { listings: ListingView[]; 
       key: l.nft,
       prepare: async () => withdrawCall(address, { address: l.nft, mint: l.mint, name: pieceName(l.piece) }),
     }));
-    const done = await batch.run(steps, `Cancel ${steps.length} listings on Patina`);
+    const done = await batch.run(steps, `Cancel ${steps.length} listings on Patinaa`);
     if (done.length) {
       await forgetAfter(done, address);
       sel.drop(done);

@@ -117,7 +117,7 @@ function Form({ uploads, initial }: { uploads: boolean; initial: string | null }
     }));
 
     setMinting(true);
-    const done = await batch.run(steps, count > 1 ? `Mint ${count} copies of “${title}” on Patina` : `Mint “${title}” on Patina`);
+    const done = await batch.run(steps, count > 1 ? `Mint ${count} copies of “${title}” on Patinaa` : `Mint “${title}” on Patinaa`);
     const minted = done.map((key) => pieces.get(key)).filter((a): a is string => Boolean(a));
     if (!minted.length) return;
     setMade({ title, pieces: minted });

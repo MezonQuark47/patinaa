@@ -147,7 +147,7 @@ export function AuctionPanel({
       <>
         <p className={t.note}>
           The item left the auction before it ended, so it can&apos;t be sold.{" "}
-          {bid ? "Settling refunds the top bid in full; Patina settles it automatically shortly." : "Settling simply closes it."}
+          {bid ? "Settling refunds the top bid in full; Patinaa settles it automatically shortly." : "Settling simply closes it."}
         </p>
         {address && (
           <button className={t.cta} onClick={settle} disabled={busy}>

@@ -8,7 +8,7 @@ import s from "./verify.module.css";
 
 export const metadata: Metadata = {
   title: "Get verified",
-  description: "How a collection earns the verified badge on Patina, and how to apply.",
+  description: "How a collection earns the verified badge on Patinaa, and how to apply.",
 };
 
 const RULES = [
@@ -33,7 +33,7 @@ const RULES = [
 const FAQ = [
   {
     q: "Where is the badge kept?",
-    a: "On Thru, in the collection's record in the market program, written by Patina's admin key. Anyone can read it from the chain; the site only displays it.",
+    a: "On Thru, in the collection's record in the market program, written by Patinaa's admin key. Anyone can read it from the chain; the site only displays it.",
   },
   {
     q: "Does it cost anything?",
@@ -59,7 +59,7 @@ export default function VerifyPage() {
           </div>
           <h1>Get your collection verified</h1>
           <p>
-            The seal next to a collection&apos;s name means Patina has checked that it belongs to who it says it does. Collectors look for it before they buy, and
+            The seal next to a collection&apos;s name means Patinaa has checked that it belongs to who it says it does. Collectors look for it before they buy, and
             look-alike collections can&apos;t borrow it.
           </p>
         </header>

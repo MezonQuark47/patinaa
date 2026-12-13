@@ -1,4 +1,4 @@
-# Patina
+# Patinaa
 
 An NFT market on [Thru](https://thru.org). Pieces are listed in THRU or THRUSD, held by a per-piece listing account while on sale, and settled in one transaction: payment to the seller, a 2.5% fee to the treasury, the creator's earnings, and the piece to the buyer. Anyone can also make an escrowed offer on any piece, listed or not, and owners can put a piece up for a timed auction instead of a fixed price. Creators can sell new work through drops, which mint each piece to the collector who pays for it.
 
@@ -60,14 +60,14 @@ Each shows its steps in a dialog while they run and ends on what to do next. Pie
 A piece's URI is one of:
 
 - `patina:plate/<seed>?n=<name>&c=<collection>`: a generative plate, drawn from the seed the same way everywhere.
-- A link to a metadata document in the usual NFT shape (`name`, `description`, `image`, `attributes`, plus `collection` for Patina), or straight to an image. `https://`, `ipfs://` (also the older `ipfs://ipfs/`) and `ar://` are read, and so are path or subdomain IPFS gateway links. Each IPFS file is asked of several gateways at once (`ipfs.io` alone turns most server requests away), and Arweave's redirects are followed, each hop checked like the first.
+- A link to a metadata document in the usual NFT shape (`name`, `description`, `image`, `attributes`, plus `collection` for Patinaa), or straight to an image. `https://`, `ipfs://` (also the older `ipfs://ipfs/`) and `ar://` are read, and so are path or subdomain IPFS gateway links. Each IPFS file is asked of several gateways at once (`ipfs.io` alone turns most server requests away), and Arweave's redirects are followed, each hop checked like the first.
 - `data:application/json,…`: the document itself, inline.
 
 Create can also upload: with `PINATA_JWT` set, the artwork panel offers "Upload" first. The browser sends the image straight to Pinata on a signed address that lasts two minutes (so it never passes through a function, which Vercel caps at 4.5 MB), then `/api/upload` pins the piece's JSON pointing at it, and the NFT stores `ipfs://<cid>` of that JSON. Images up to 20 MB in PNG, JPEG, GIF, WebP or AVIF. A drop can sell an uploaded image as an edition; a series needs its own metadata per piece, which a URL with `{n}` gives.
 
 To turn it on, create an API key in Pinata that may write files (`org:files:write`; an admin key works too) and set its JWT as `PINATA_JWT`. Optionally set `PINATA_GATEWAY` to the account's dedicated gateway domain (`<name>.mypinata.cloud`): the server then fetches uploaded files from it first, which serves them at once. The uploads route is rate limited per address.
 
-Names written by a piece's creator are cut to 80 characters, wrap even without spaces, and stop after two lines in page titles; Patina's own forms ask for 40 (piece) and 48 (collection).
+Names written by a piece's creator are cut to 80 characters, wrap even without spaces, and stop after two lines in page titles; Patinaa's own forms ask for 40 (piece) and 48 (collection).
 
 ## Limits on betanet
 
@@ -102,7 +102,7 @@ The server keeps one subscription to the market program's events (`thru.events.s
 
 - The activity page slots new events in on top; piece, market and collection pages refresh when an event touches them.
 - The bell in the masthead turns events into notices for the connected wallet: its piece sold, a bid or an offer on its piece, being outbid, its offer accepted, an auction won, and news on watched pieces. Whether an event concerns the wallet is decided in the browser against the wallet's holdings as they stood before the event.
-- Notices and the read marker are kept in the browser, per wallet. With desktop alerts allowed, a notice that lands while the tab is in the background shows as a system notification. Nothing is sent while no Patina tab is open.
+- Notices and the read marker are kept in the browser, per wallet. With desktop alerts allowed, a notice that lands while the tab is in the background shows as a system notification. Nothing is sent while no Patinaa tab is open.
 
 ## Security notes
 

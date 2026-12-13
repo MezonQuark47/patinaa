@@ -40,7 +40,7 @@ export function Lookalikes({ verified, lookalikes, verb = "buy" }: { verified: b
     <aside className={s.caution} role="note">
       <Mark />
       <p>
-        <b>{lookalikes.length === 1 ? "Another collection has" : `${lookalikes.length} other collections have`} a name close to this one.</b> Names on Patina
+        <b>{lookalikes.length === 1 ? "Another collection has" : `${lookalikes.length} other collections have`} a name close to this one.</b> Names on Patinaa
         are not unique. Before you {verb}, check the creator and contract address match the project you mean.{" "}
         {lookalikes.slice(0, 3).map((l, i) => (
           <span key={l.address}>

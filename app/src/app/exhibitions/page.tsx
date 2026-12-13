@@ -9,7 +9,7 @@ import { mailto } from "@/lib/contact";
 import { showDates } from "./dates";
 import s from "./exhibitions.module.css";
 
-export const metadata: Metadata = { title: "Exhibitions", description: "Shows curated by the Patina team, hung from collections trading on Patina." };
+export const metadata: Metadata = { title: "Exhibitions", description: "Shows curated by the Patinaa team, hung from collections trading on Patinaa." };
 export const revalidate = 60;
 
 export default async function ExhibitionsPage() {
@@ -17,7 +17,7 @@ export default async function ExhibitionsPage() {
   return (
     <>
       <PageHead title="Exhibitions">
-        <p>Shows curated by the Patina team, hung from collections trading here. Every work on the wall can be collected, and its history is on chain.</p>
+        <p>Shows curated by the Patinaa team, hung from collections trading here. Every work on the wall can be collected, and its history is on chain.</p>
       </PageHead>
       <main className={s.index}>
         {shows.map((show) => (
@@ -37,7 +37,7 @@ export default async function ExhibitionsPage() {
         ))}
         <aside className={s.propose}>
           <h2>Have a show in mind?</h2>
-          <p>Artists and collectors can propose an exhibition built from collections on Patina. Tell us the idea and the pieces.</p>
+          <p>Artists and collectors can propose an exhibition built from collections on Patinaa. Tell us the idea and the pieces.</p>
           <a href={mailto("Exhibition proposal", "The idea:\n\nCollections and pieces:\n")}>Propose an exhibition</a>
         </aside>
       </main>

@@ -65,7 +65,7 @@ export function Colophon() {
         <div className={s.about}>
           <Link href="/" className={s.brand}>
             <Mark size={40} />
-            <span>Patina</span>
+            <span>Patinaa</span>
           </Link>
           <p>
             A transparent NFT marketplace on Thru. Every listing, offer, bid and sale is an on-chain event, and every trade
@@ -94,22 +94,22 @@ export function Colophon() {
         <div className={s.col}>
           <p className={s.k}>Support</p>
           <div className={s.socials}>
-            <a href={mailto("Patina", "")} className={s.social} aria-label={`Email ${CONTACT.email}`} title={CONTACT.email}>
+            <a href={mailto("Patinaa", "")} className={s.social} aria-label={`Email ${CONTACT.email}`} title={CONTACT.email}>
               <MailIcon />
             </a>
             <a href={CONTACT.xUrl} target="_blank" rel="noreferrer" className={s.social} aria-label={`@${CONTACT.x} on X`} title={`@${CONTACT.x} on X`}>
               <XLogo />
             </a>
-            <a href={SOURCE_URL} target="_blank" rel="noreferrer" className={s.social} aria-label="Patina's source code on GitHub" title="Source code on GitHub">
+            <a href={SOURCE_URL} target="_blank" rel="noreferrer" className={s.social} aria-label="Patinaa's source code on GitHub" title="Source code on GitHub">
               <GitHubLogo />
             </a>
           </div>
-          <a href={mailto("Report a problem on Patina", "What happened, and where:\n")}>Report a problem</a>
+          <a href={mailto("Report a problem on Patinaa", "What happened, and where:\n")}>Report a problem</a>
         </div>
       </div>
       <div className={s.base}>
         <span>Running on Thru betanet. Test tokens have no real-world value.</span>
-        <span>© {new Date().getFullYear()} Patina</span>
+        <span>© {new Date().getFullYear()} Patinaa</span>
       </div>
     </footer>
   );

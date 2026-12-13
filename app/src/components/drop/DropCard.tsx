@@ -82,7 +82,7 @@ export function DropCard({ drop }: { drop: DropView }) {
         <p className={s.kind}>{drop.edition ? "Edition" : "Series"}</p>
         <h3 className={s.name}>
           <span>{name}</span>
-          {drop.verified && <Verified size={16} title="Verified by Patina" />}
+          {drop.verified && <Verified size={16} title="Verified by Patinaa" />}
         </h3>
         <p className={s.price}>
           {priceLabel(currentPrice(drop), drop.currency)}

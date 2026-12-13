@@ -26,7 +26,7 @@ export const explorer = {
 
 /**
  * There is no index to page through, so a collection's pieces are read one
- * account at a time. On betanet Patina reads, shows and lets you mint up to
+ * account at a time. On betanet Patinaa reads, shows and lets you mint up to
  * this many per collection.
  */
 export const PIECES_PER_COLLECTION = 240;

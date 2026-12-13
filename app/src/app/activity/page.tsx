@@ -18,7 +18,7 @@ export default async function ActivityPage() {
     <>
       <PageHead title="Activity" aside={<span className={s.live}>Live</span>}>
         <p>
-          Every mint, listing, offer, bid and sale on Patina, read from the marketplace program on Thru as it happens.
+          Every mint, listing, offer, bid and sale on Patinaa, read from the marketplace program on Thru as it happens.
           {sales ? ` ${sales} sales in the latest ${rows.length} events.` : ""}
         </p>
       </PageHead>

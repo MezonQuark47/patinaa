@@ -98,7 +98,7 @@ export function MintPanel({ drop, config }: { drop: DropView; config: TradeConfi
         },
       });
     }
-    const done = await batch.run(steps, `Mint ${count} from ${drop.name ?? "a drop"} on Patina`);
+    const done = await batch.run(steps, `Mint ${count} from ${drop.name ?? "a drop"} on Patinaa`);
     if (moved) router.refresh();
     if (!done.length) return;
     const pieces = done.map((k) => pieceOf.current[k]).filter(Boolean);
@@ -217,7 +217,7 @@ export function MintPanel({ drop, config }: { drop: DropView; config: TradeConfi
         </p>
       )}
 
-      {price > 0n && !closed && config && <p className={s.fine}>Patina keeps {config.feeBps / 100}% of each mint; the rest goes straight to the creator.</p>}
+      {price > 0n && !closed && config && <p className={s.fine}>Patinaa keeps {config.feeBps / 100}% of each mint; the rest goes straight to the creator.</p>}
     </section>
   );
 }

@@ -96,7 +96,7 @@ function Tools({ drop }: { drop: DropView }) {
               const calls = await allowlistCalls(thru, drop.mint, parsed.good);
               const done = await save.run(
                 calls.map((call, i) => ({ key: `chunk-${i}`, prepare: async () => call })),
-                `Save the allowlist for ${name} on Patina`,
+                `Save the allowlist for ${name} on Patinaa`,
               );
               if (done.length === calls.length) setSaved(parsed.good);
             }}

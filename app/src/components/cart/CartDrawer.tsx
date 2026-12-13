@@ -124,7 +124,7 @@ export function CartDrawer() {
         );
       },
     }));
-    const done = await batch.run(steps, lot.length > 1 ? `Buy ${lot.length} items on Patina` : `Buy ${lot[0].name}`);
+    const done = await batch.run(steps, lot.length > 1 ? `Buy ${lot.length} items on Patinaa` : `Buy ${lot[0].name}`);
     if (done.length) {
       cart.remove(done);
       await forgetAfter(done, address);

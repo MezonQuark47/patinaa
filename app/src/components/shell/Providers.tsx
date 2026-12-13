@@ -13,7 +13,7 @@ const config = {
   network: ThruNetwork.Betanet,
   theme: "dark" as const,
   developerMode: true,
-  metadata: { appName: "Patina" },
+  metadata: { appName: "Patinaa" },
 };
 
 export function Providers({ children }: { children: ReactNode }) {
