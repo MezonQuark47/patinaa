@@ -1180,19 +1180,33 @@ label.stageBox[data-over] {
 
 /* ---------- Progress and result ---------- */
 
+/* The dialog is its own backdrop, kept under the wallet's frame (z-index 999999)
+   so the wallet can come up over it. */
 .dialog {
-  width: min(460px, calc(100vw - 32px));
-  padding: 0;
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: grid;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 16px;
+  overflow-y: auto;
+  border: 0;
+  background: rgba(16, 17, 19, 0.32);
+  backdrop-filter: blur(3px);
+  color: var(--text);
+}
+
+.sheet {
+  width: min(460px, 100%);
+  margin: auto;
   border: 1px solid var(--line);
   border-radius: 20px;
   background: var(--paper-2);
-  color: var(--text);
   box-shadow: 0 30px 80px -30px rgba(16, 17, 19, 0.45);
-}
-
-.dialog::backdrop {
-  background: rgba(16, 17, 19, 0.32);
-  backdrop-filter: blur(3px);
 }
 
 .dialogBody {
