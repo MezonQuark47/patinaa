@@ -13,9 +13,12 @@ const LiveContext = createContext<Live | null>(null);
 /** How often a tab looks for new market events while it is in view, and while it is behind others. */
 const SHOWN_EVERY_MS = 20_000;
 const HIDDEN_EVERY_MS = 60_000;
-/** A tab stops looking after this long untouched in view, or this long out of view, until someone comes back. */
-const IDLE_SHOWN_MS = 30 * 60_000;
-const IDLE_HIDDEN_MS = 10 * 60_000;
+/**
+ * A tab nobody has touched for this long stops looking until someone does.
+ * Only input counts: a browser can keep a tab behind others "visible" and
+ * still wake it once a minute, so visibility alone would never let it rest.
+ */
+const IDLE_MS = 15 * 60_000;
 
 /**
  * One feed per tab, shared by everything that wants market events. The tab asks
@@ -34,10 +37,9 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     let timer: ReturnType<typeof setTimeout> | null = null;
     let lastLook = 0;
     let lastTouch = Date.now();
-    let hiddenSince = document.visibilityState === "visible" ? 0 : Date.now();
 
     const shown = () => document.visibilityState === "visible";
-    const awake = () => (shown() ? Date.now() - lastTouch < IDLE_SHOWN_MS : Date.now() - hiddenSince < IDLE_HIDDEN_MS);
+    const awake = () => Date.now() - lastTouch < IDLE_MS;
     const every = () => (shown() ? SHOWN_EVERY_MS : HIDDEN_EVERY_MS);
     const later = (ms: number) => {
       if (timer) clearTimeout(timer);
@@ -80,7 +82,6 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       if (!timer && !busy) later(Math.max(0, every() - (Date.now() - lastLook)));
     };
     const onVisibility = () => {
-      hiddenSince = shown() ? 0 : Date.now();
       if (shown()) touch();
     };
 
