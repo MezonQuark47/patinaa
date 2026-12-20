@@ -11,7 +11,7 @@ import s from "./drops.module.css";
 
 export const metadata: Metadata = { title: "Drops", description: "Mint new work straight from the people who made it." };
 // Served as a regenerated copy, rebuilt in the background at most this often.
-export const revalidate = 15;
+export const revalidate = 60;
 
 export default async function DropsPage() {
   const drops = await getDrops().catch(() => []);

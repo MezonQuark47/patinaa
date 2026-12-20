@@ -98,11 +98,11 @@ With `PATINA_KEEPER_KEY` (a hex private key) in `app/.env.local`, the running se
 
 ## Live updates and notices
 
-The server keeps one subscription to the market program's events (`thru.events.stream`, filtered by program) for as long as any tab listens, plus a minute after the last one leaves. Each event first drops the cached reads it changed, then goes out to every open tab over server-sent events at `/api/live`.
+Open tabs ask `/api/live` for the newest forty market events every 20 seconds while in view and every minute while behind other tabs, and hand out the ones they have not seen. Every tab asks the same address, so the CDN keeps one answer for 20 seconds and the function runs about once per window however many tabs are open. A tab stops asking after 30 minutes untouched in view or 10 minutes out of view, and starts again when someone comes back.
 
-- The activity page slots new events in on top; piece, market and collection pages refresh when an event touches them.
+- The activity page slots new events in on top; piece, market and collection pages refresh when an event touches them, at most once a minute, and a page out of view waits until it is looked at again.
 - The bell in the masthead turns events into notices for the connected wallet: its piece sold, a bid or an offer on its piece, being outbid, its offer accepted, an auction won, and news on watched pieces. Whether an event concerns the wallet is decided in the browser against the wallet's holdings as they stood before the event.
-- Notices and the read marker are kept in the browser, per wallet. With desktop alerts allowed, a notice that lands while the tab is in the background shows as a system notification. Nothing is sent while no Patinaa tab is open.
+- Notices and the read marker are kept in the browser, per wallet. With desktop alerts allowed, a notice that lands while the tab is in the background (for its first ten minutes there) shows as a system notification. Nothing is sent while no Patinaa tab is open.
 
 ## Security notes
 
@@ -170,7 +170,7 @@ Speed on a serverless host:
 - Images that pieces point to (https, Arweave, or IPFS through several gateways at once) are fetched once by `/media`, resized to 480 or 720 px WebP and cached by the CDN, the way marketplaces run their own image CDN. The route only serves addresses the server signed (with a key derived from `MEDIA_SECRET`, else `CRON_SECRET`), at exactly that address, so it is not an open proxy and the CDN cannot be skipped. It decodes at most 40 million pixels and 120 animation frames and gives up after 15 s. If it fails, the browser tries the original address.
 - A page whose chain read fails shows a retry screen (`src/app/error.tsx`) that tries once by itself.
 
-Other things to know there: live updates (`/api/live`) are a server-sent event stream that a function holds for at most five minutes before the browser reconnects; caches live in each function instance's memory, and so do rate limits unless a Redis store is connected (above); Vercel Firewall rules can add stricter limits; on HTTPS the wallet's passkey prompts stay inside its own frame.
+Other things to know there: the Hobby plan includes 4 hours of function CPU a month, so nothing runs on a timer per open tab, the market-wide views are shared between instances for at least 30 seconds, and the busy list pages rebuild at most that often; caches live in each function instance's memory, and so do rate limits unless a Redis store is connected (above); Vercel Firewall rules can add stricter limits; on HTTPS the wallet's passkey prompts stay inside its own frame.
 
 ## Program
 

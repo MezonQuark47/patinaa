@@ -2,7 +2,8 @@ import { getChainClock, getHeight, marketEvents } from "@/chain/server";
 import { Vitrine, type ChainPulse } from "@/components/landing/vitrine/Vitrine";
 import { Colophon } from "@/components/shell/Colophon";
 
-export const dynamic = "force-dynamic";
+// The block clock runs on from the height and time it was rendered with, so a page a minute old still reads true.
+export const revalidate = 60;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

@@ -98,12 +98,19 @@ const BIG = "\u0000big:";
 const pack = (value: unknown) => JSON.stringify(value, (_, v) => (typeof v === "bigint" ? BIG + v.toString() : v));
 const unpack = <T,>(text: string): T => JSON.parse(text, (_, v) => (typeof v === "string" && v.startsWith(BIG) ? BigInt(v.slice(BIG.length)) : v));
 
+/**
+ * Shared copies live at least this long. A page's own revalidate drops to the
+ * shortest of the caches it reads, so a few-second ttl here would rebuild the
+ * busy pages every few seconds. A trader's own views are dropped by tag at once.
+ */
+const SHARED_MIN_S = 30;
+
 function source<T>(key: string, ttlMs: number, load: () => Promise<T>): () => Promise<T> {
   // Scripts run outside Next, where there is no data cache to share.
   if (!process.env.NEXT_RUNTIME || !SHARED_KEY.test(key)) return load;
   const run = unstable_cache(async () => pack(await load()), ["patina", key], {
     tags: [key],
-    revalidate: Math.max(5, Math.ceil(ttlMs / 1000)),
+    revalidate: Math.max(SHARED_MIN_S, Math.ceil(ttlMs / 1000)),
   });
   return () => run().then((text) => unpack<T>(text));
 }
@@ -675,7 +682,7 @@ const SHARED_PREFIXES = ["collection-detail:", "collection:", "drop:"];
  * most this often; otherwise a loop of refreshes would make every page load
  * rebuild them from the chain. Per-piece keys always go.
  */
-const SHARED_EVERY_MS = 2_000;
+const SHARED_EVERY_MS = 15_000;
 let sharedDroppedAt = 0;
 
 /** Views the trader looks at right after a trade: dropped from the shared cache at once. */
@@ -686,8 +693,7 @@ const AT_ONCE = /^(detail|holdings):/;
  * the result. The market-wide views are left to their short ttl: the cache
  * rebuilds an expired entry behind the scenes, but one dropped by tag is
  * rebuilt while the next visitor waits, which takes seconds for those. Next
- * accepts this only inside a route handler or server action, so the live
- * feed, which runs outside one, skips it.
+ * accepts this only inside a route handler or server action.
  */
 function expireShared(keys: string[]) {
   try {
@@ -704,13 +710,10 @@ export function forgetTrade({
   nfts,
   owner,
   mint = null,
-  shared = true,
 }: {
   nfts: string[];
   owner: string | null;
   mint?: string | null;
-  /** Also drop the copies every server instance shares; only possible inside a route handler. */
-  shared?: boolean;
 }) {
   const now = Date.now();
   const dropShared = now - sharedDroppedAt >= SHARED_EVERY_MS;
@@ -726,18 +729,7 @@ export function forgetTrade({
   if (owner) keys.push(`holdings:${owner}`);
   for (const k of keys) memo.delete(k);
   if (dropShared) for (const k of [...memo.keys()]) if (SHARED_PREFIXES.some((p) => k.startsWith(p))) memo.delete(k);
-  if (shared && process.env.NEXT_RUNTIME) expireShared(keys);
-}
-
-/**
- * A market event names the piece and the one who acted, but a sale or a bid
- * also changes what the other side holds, so every wallet's holdings go too.
- * This runs from the live feed, outside any request, so only this instance's
- * memory is cleared; browsers watching the feed ask the refresh route for the rest.
- */
-export function forgetEvent(nft: string, actor: string) {
-  forgetTrade({ nfts: [nft], owner: actor, shared: false });
-  for (const k of [...memo.keys()]) if (k.startsWith("holdings:")) memo.delete(k);
+  if (process.env.NEXT_RUNTIME) expireShared(keys);
 }
 
 export function getHeight(): Promise<string | null> {
@@ -761,9 +753,13 @@ export type ActivityRow = MarketEvent & {
  */
 export type MarketRow = Omit<ActivityRow, "piece">;
 
-/** Every market event, newest first, up to 2,000 deep. Past that the history wants an indexer of its own. */
+/**
+ * Every market event, newest first, up to 2,000 deep. Past that the history
+ * wants an indexer of its own. Ten pages of the event index make this one of
+ * the dearest views to build, so it is kept for half a minute.
+ */
 export function marketEvents(): Promise<MarketRow[]> {
-  return cached("market-events", 8_000, async () => {
+  return cached("market-events", 30_000, async () => {
     const filter = new Filter({
       expression: "event.program.value == params.address && event.payload_size == uint(74)",
       params: { address: FilterParamValue.pubkey(PROGRAM.market) },
@@ -790,7 +786,7 @@ export function marketEvents(): Promise<MarketRow[]> {
 }
 
 export function getActivity(): Promise<ActivityRow[]> {
-  return cached("activity", 8_000, async () => {
+  return cached("activity", 30_000, async () => {
     const rows = (await marketEvents()).slice(0, 100);
     const pieces = new Map<string, Piece | null>();
     await pool([...new Set(rows.map((r) => r.nft))], READS, async (nft) => pieces.set(nft, await piece(nft)));

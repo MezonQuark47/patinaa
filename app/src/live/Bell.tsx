@@ -120,7 +120,7 @@ export function Bell() {
           <header className={s.head}>
             <span className={s.title}>Notifications</span>
             <span className={s.status} data-status={status}>
-              {status === "live" ? "Live" : status === "connecting" ? "Connecting" : "Reconnecting"}
+              {status === "live" ? "Live" : status === "connecting" ? "Connecting" : status === "paused" ? "Paused" : "Reconnecting"}
             </span>
           </header>
 

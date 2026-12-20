@@ -31,7 +31,8 @@ export async function GET(req: Request, ctx: RouteContext<"/plate/[seed]">) {
     return notFound();
   }
   if (!(await allow(req, "plate", 120))) return tooMany();
-  if (!(await allowSite("plate", 3_000, HOUR))) return busy();
+  // Each new plate is a second or two of server CPU; past this the visitors' GPUs draw them.
+  if (!(await allowSite("plate", 300, HOUR))) return busy();
 
   const height = Math.round(width * 1.25);
   const jpeg = await run(() =>

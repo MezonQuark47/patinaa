@@ -14,7 +14,7 @@ import s from "./market.module.css";
 
 export const metadata: Metadata = { title: "Explore NFTs" };
 // Served as a regenerated copy, rebuilt in the background at most this often.
-export const revalidate = 15;
+export const revalidate = 60;
 
 export default async function ExplorePage() {
   const [listings, auctions, rows, drops] = await Promise.all([

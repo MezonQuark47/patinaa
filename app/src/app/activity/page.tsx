@@ -8,7 +8,7 @@ import s from "./page.module.css";
 
 export const metadata: Metadata = { title: "Activity" };
 // Served as a regenerated copy, rebuilt in the background at most this often.
-export const revalidate = 15;
+export const revalidate = 60;
 
 export default async function ActivityPage() {
   const rows = await getActivity().catch(() => []);
