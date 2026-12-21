@@ -196,49 +196,89 @@ async function raw(address: string): Promise<Raw | null> {
 /** A market account, kept briefly so a list rebuild only re-reads what a trade touched. */
 const account = (address: string) => cached(`raw:${address}`, 6_000, () => raw(address));
 
-async function addressesOwnedBy(program: string, size: number, max = 1000): Promise<string[]> {
-  const filter = new Filter({
-    expression: `account.meta.owner.value == params.owner_bytes && account.meta.data_size == uint(${size})`,
-    params: { owner_bytes: FilterParamValue.pubkey(program) },
-  });
-  const out: string[] = [];
-  let pageToken: string | undefined;
-  do {
-    const res = await retry(() => thru.accounts.list({ filter, page: new PageRequest({ pageSize: 200, pageToken }) }));
-    out.push(...res.accounts.map((a) => a.address.toThruFmt()));
-    pageToken = res.page?.nextPageToken || undefined;
-  } while (pageToken && out.length < max);
-  return out;
-}
-
 /** The kinds of market account there are only a handful of. */
 const FEW = [LISTING_SIZE, COLLECTION_SIZE, OFFER_SIZE, COLL_OFFER_SIZE, DROP_SIZE];
+/** The kinds Thru's test robot leaves behind by the tens of thousands. */
+const MANY = [LISTING_V2_SIZE, AUCTION_SIZE];
+/** A robot listing ends shut after three writes: listed, repriced, withdrawn. */
+const ROBOT_LISTING_SEQ = 3n;
+/** Accounts the node returns in one batch read, at most. */
+const BATCH = 1_000;
+/** How far behind the last walk's height the next one starts, so a write that landed while it ran is not missed. */
+const OVERLAP_SLOTS = 200n;
 
 /**
- * Whatever size it is asked for, the node walks every account the market owns,
- * about a thousand to a page, and Thru's test robot has left tens of thousands
- * of listings, auctions and profiles behind. So the kinds there are few of are
- * found together in one walk that every view shares, not in a walk each.
+ * Every listing and auction account the server has seen, with the write count
+ * it was last read at and whether it is worth reading again. A robot account
+ * is read once, found shut, and passed over until it is written to again.
  */
-function fewAccounts(): Promise<Record<number, string[]>> {
-  return cached("market-accounts", 15_000, async () => {
+type Seen = { seq: bigint; keep: boolean; auction: boolean };
+type Ledger = { slot: bigint | null; seen: Map<string, Seen> };
+const ledger: Ledger = ((globalThis as { __patinaLedger?: Ledger }).__patinaLedger ??= { slot: null, seen: new Map() });
+
+type MarketAccounts = { few: Record<number, string[]>; listings: string[]; auctions: string[] };
+
+/** Worth reading on every rebuild: an open listing or auction, a listing with sales, or one the robot did not leave. */
+function worthKeeping(data: Uint8Array, seq: bigint) {
+  if (data.length === AUCTION_SIZE) return Boolean(decodeAuction(data)?.open);
+  const l = decodeListing(data);
+  return Boolean(l && (l.open || l.sales > 0n || seq !== ROBOT_LISTING_SEQ));
+}
+
+/**
+ * Whatever it is asked for, the node walks every account the market owns,
+ * about a thousand to a page, and the robot has left tens of thousands of
+ * listings, auctions and profiles behind. So one walk serves every view: it
+ * finds the kinds there are few of, plus the listings and auctions written
+ * since the last walk, which are then read a thousand at a time. A fresh
+ * server reads all of them once; after that only what changed.
+ */
+function marketAccounts(): Promise<MarketAccounts> {
+  return cached("market-index", 60_000, async () => {
+    const height = await retry(() => thru.blocks.getBlockHeight());
+    const kinds = (sizes: number[]) => sizes.map((size) => `account.meta.data_size == uint(${size})`).join(" || ");
     const filter = new Filter({
-      expression: `account.meta.owner.value == params.owner_bytes && (${FEW.map((size) => `account.meta.data_size == uint(${size})`).join(" || ")})`,
-      params: { owner_bytes: FilterParamValue.pubkey(PROGRAM.market) },
+      expression: `account.meta.owner.value == params.owner_bytes && (${kinds(FEW)} || ((${kinds(MANY)}) && account.meta.last_updated_slot >= params.min_updated_slot))`,
+      params: { owner_bytes: FilterParamValue.pubkey(PROGRAM.market), min_updated_slot: FilterParamValue.uint(ledger.slot ?? 0n) },
     });
-    const out: Record<number, string[]> = Object.fromEntries(FEW.map((size) => [size, []]));
+    const few: Record<number, string[]> = Object.fromEntries(FEW.map((size) => [size, []]));
+    const changed: { address: string; seq: bigint; auction: boolean }[] = [];
     let pageToken: string | undefined;
     let pages = 0;
     do {
       const res = await retry(() => thru.accounts.list({ filter, page: new PageRequest({ pageSize: 1000, pageToken }) }));
-      for (const a of res.accounts) out[Number(a.meta?.dataSize)]?.push(a.address.toThruFmt());
+      for (const a of res.accounts) {
+        const address = a.address.toThruFmt();
+        const seq = a.meta?.seq ?? 0n;
+        const size = Number(a.meta?.dataSize);
+        if (few[size]) few[size].push(address);
+        else if (ledger.seen.get(address)?.seq !== seq) changed.push({ address, seq, auction: size === AUCTION_SIZE });
+      }
       pageToken = res.page?.nextPageToken || undefined;
     } while (pageToken && ++pages < 2_000);
-    return out;
+
+    for (let i = 0; i < changed.length; i += BATCH) {
+      const batch = changed.slice(i, i + BATCH);
+      // The SDK has no helper for this call; view 4 asks for each account's data as well as its header.
+      const res = (await retry(() =>
+        thru.ctx.query.batchGetRawAccounts({ items: batch.map(({ address }) => ({ address: { value: decodeAddress(address) } })), view: 4 }, thru.ctx.callOptions),
+      )) as { accounts: Record<string, { rawData?: Uint8Array }> };
+      for (const { address, seq, auction } of batch) {
+        const data = res.accounts[address]?.rawData;
+        if (data) ledger.seen.set(address, { seq, auction, keep: worthKeeping(data, seq) });
+      }
+    }
+    // Only a walk that got through moves the start of the next one on.
+    ledger.slot = height.finalized > OVERLAP_SLOTS ? height.finalized - OVERLAP_SLOTS : 0n;
+
+    const listings: string[] = [];
+    const auctions: string[] = [];
+    for (const [address, s] of ledger.seen) if (s.keep) (s.auction ? auctions : listings).push(address);
+    return { few, listings, auctions };
   });
 }
 
-const fewOfSize = (size: number) => fewAccounts().then((by) => by[size] ?? []);
+const fewOfSize = (size: number) => marketAccounts().then((m) => m.few[size] ?? []);
 
 export type Piece = {
   address: string;
@@ -300,6 +340,42 @@ const piece = (address: string) => cached(`piece:${address}`, 5_000, () => loadP
 /** A piece by address, from the short-lived cache. */
 export const pieceOf = piece;
 
+/**
+ * Thru keeps a test robot running on betanet that takes a fresh wallet through
+ * every program it can find, every few seconds. Here it mints a one-off piece
+ * whose whole metadata is an inline name, lists it, reprices it, pulls it, then
+ * opens an auction and cancels it. None of that is trading, so the market and
+ * the feeds leave it out.
+ */
+const ROBOT_URI = /^data:application\/json,\{"name":"Patina v\d+ Piece"\}$/;
+
+/** Pieces already checked against the robot's metadata. A piece keeps its metadata, so the answer holds. */
+const robotPieces: Map<string, boolean> = ((globalThis as { __patinaRobot?: Map<string, boolean> }).__patinaRobot ??= new Map());
+
+function remembersRobot(nft: string, robot: boolean) {
+  robotPieces.set(nft, robot);
+  if (robotPieces.size > 20_000) robotPieces.delete(robotPieces.keys().next().value!);
+  return robot;
+}
+
+async function isRobotPiece(nft: string): Promise<boolean> {
+  const known = robotPieces.get(nft);
+  if (known !== undefined) return known;
+  const acc = await raw(nft).catch(() => undefined);
+  // A read that failed is not an answer: show the row now and ask again next time.
+  if (acc === undefined) return false;
+  const state = acc && acc.owner === PROGRAM.nft && acc.data.length === NFT_SIZE ? decodeNft(acc.data) : null;
+  return remembersRobot(nft, Boolean(state && ROBOT_URI.test(state.uri)));
+}
+
+/** A piece for the market's lists, or null when it is gone or the robot's. */
+async function tradedPiece(nft: string): Promise<Piece | null> {
+  if (robotPieces.get(nft)) return null;
+  const p = await piece(nft);
+  if (!p) return null;
+  return remembersRobot(nft, ROBOT_URI.test(p.uri)) ? null : p;
+}
+
 function viewOf(address: string, l: Listing, p: Piece, c: Clock | null = null, height: string | null = null): ListingView {
   return {
     ...l,
@@ -325,17 +401,12 @@ export function getConfig(): Promise<MarketConfig | null> {
 async function allListings(): Promise<ListingView[]> {
   return cached("listings", 6_000, async () => {
     // Listings from before 3.0 keep the shorter layout until they are relisted or repriced.
-    const [v1, v2, c, height] = await Promise.all([
-      fewOfSize(LISTING_SIZE),
-      addressesOwnedBy(PROGRAM.market, LISTING_V2_SIZE),
-      clock(),
-      getHeight(),
-    ]);
-    const rows = await pool([...v1, ...v2], READS, async (address) => {
+    const [{ few, listings: v2 }, c, height] = await Promise.all([marketAccounts(), clock(), getHeight()]);
+    const rows = await pool([...(few[LISTING_SIZE] ?? []), ...v2], READS, async (address) => {
       const acc = await account(address);
       const l = acc && decodeListing(acc.data);
       if (!l) return null;
-      const p = await piece(l.nft);
+      const p = await tradedPiece(l.nft);
       // An open listing whose piece is gone (its collection's authority took it) cannot be bought.
       if (!p || (l.open && p.owner !== address)) return null;
       return viewOf(address, l, p, c, height);
@@ -703,7 +774,7 @@ export function getHoldings(owner: string): Promise<Holdings> {
 }
 
 /** Market-wide views built from the per-account reads; cheap to rebuild once those are warm. */
-const SHARED = ["market-accounts", "listings", "market-window", "activity", "offers", "auctions", "collections", "collection-rows", "search-index", "collection-offers", "drops"];
+const SHARED = ["market-index", "listings", "market-window", "activity", "offers", "auctions", "collections", "collection-rows", "search-index", "collection-offers", "drops"];
 const SHARED_PREFIXES = ["collection-detail:", "collection:", "drop:"];
 
 /**
@@ -782,14 +853,6 @@ export type ActivityRow = MarketEvent & {
  */
 export type MarketRow = Omit<ActivityRow, "piece">;
 
-/**
- * Thru keeps a test robot running on betanet that takes a fresh wallet through
- * every program it can find, every few seconds. Here it mints a one-off piece
- * whose whole metadata is an inline name, lists it, reprices it, pulls it, then
- * opens an auction and cancels it. None of that is trading, so the feeds leave
- * it out.
- */
-const ROBOT_URI = /^data:application\/json,\{"name":"Patina v\d+ Piece"\}$/;
 /** The robot's run on each piece, step by step, with the raw THRU price each step carries. */
 const ROBOT_RUN: [Mark["kind"], string][] = [
   ["listed", "1000000"],
@@ -799,22 +862,6 @@ const ROBOT_RUN: [Mark["kind"], string][] = [
   ["unsold", "1000000"],
 ];
 const ROBOT_RUN_MS = 2 * 60_000;
-
-/** Pieces already checked against the robot's metadata. A piece keeps its metadata, so the answer holds. */
-const robotPieces: Map<string, boolean> = ((globalThis as { __patinaRobot?: Map<string, boolean> }).__patinaRobot ??= new Map());
-
-async function isRobotPiece(nft: string): Promise<boolean> {
-  const known = robotPieces.get(nft);
-  if (known !== undefined) return known;
-  const acc = await raw(nft).catch(() => undefined);
-  // A read that failed is not an answer: show the row now and ask again next time.
-  if (acc === undefined) return false;
-  const state = acc && acc.owner === PROGRAM.nft && acc.data.length === NFT_SIZE ? decodeNft(acc.data) : null;
-  const robot = Boolean(state && ROBOT_URI.test(state.uri));
-  robotPieces.set(nft, robot);
-  if (robotPieces.size > 20_000) robotPieces.delete(robotPieces.keys().next().value!);
-  return robot;
-}
 
 /** What the robot check needs to know about an event: who signed it and who paid for it. */
 export type Signed = Pick<MarketEvent, "kind" | "nft" | "actor" | "price" | "currency"> & { at: number | null; paidBy: string | null };
@@ -1201,12 +1248,12 @@ function auctionView(address: string, a: Auction, p: Piece, c: Clock | null, hei
 /** Open auctions, soonest to close first. Ones past their end stay until someone settles them. */
 export function getAuctions(): Promise<AuctionView[]> {
   return cached("auctions", 6_000, async () => {
-    const [addresses, c, height] = await Promise.all([addressesOwnedBy(PROGRAM.market, AUCTION_SIZE), clock(), getHeight()]);
+    const [{ auctions: addresses }, c, height] = await Promise.all([marketAccounts(), clock(), getHeight()]);
     const rows = await pool(addresses, READS, async (address) => {
       const acc = await account(address);
       const a = acc && decodeAuction(acc.data);
       if (!a?.open) return null;
-      const p = await piece(a.nft);
+      const p = await tradedPiece(a.nft);
       return p ? auctionView(address, a, p, c, height) : null;
     });
     return rows

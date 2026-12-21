@@ -50,18 +50,25 @@ export async function keeperAddress(): Promise<string | null> {
   return (await signer())?.address ?? null;
 }
 
-async function closedAuctions() {
+/**
+ * The node's first page of market accounts of one size. Thru's test robot has
+ * filled that page with its own auctions, so a caller that knows where the real
+ * accounts are (the site's own lists do) passes them in instead.
+ */
+async function firstPage(size: number): Promise<string[]> {
   const filter = new Filter({
-    expression: `account.meta.owner.value == params.owner_bytes && account.meta.data_size == uint(${AUCTION_SIZE})`,
+    expression: `account.meta.owner.value == params.owner_bytes && account.meta.data_size == uint(${size})`,
     params: { owner_bytes: FilterParamValue.pubkey(PROGRAM.market) },
   });
-  const [listed, height] = await Promise.all([
-    thru.accounts.list({ filter, page: new PageRequest({ pageSize: 200 }) }),
-    thru.blocks.getBlockHeight(),
-  ]);
+  const listed = await thru.accounts.list({ filter, page: new PageRequest({ pageSize: 200 }) });
+  return listed.accounts.map((row) => row.address.toThruFmt());
+}
+
+async function closedAuctions(known?: string[]) {
+  const [addresses, height] = await Promise.all([known ?? firstPage(AUCTION_SIZE), thru.blocks.getBlockHeight()]);
   const out = [];
-  for (const row of listed.accounts) {
-    const acc = await thru.accounts.get(row.address.toThruFmt());
+  for (const address of addresses) {
+    const acc = await thru.accounts.get(address);
     const a = acc.data?.data ? decodeAuction(acc.data.data) : null;
     if (a?.open && a.bid > 0n && height.finalized > a.endSlot) out.push(a);
   }
@@ -69,15 +76,11 @@ async function closedAuctions() {
 }
 
 /** Open drops nobody can mint from any more. */
-async function finishedDrops() {
-  const filter = new Filter({
-    expression: `account.meta.owner.value == params.owner_bytes && account.meta.data_size == uint(${DROP_SIZE})`,
-    params: { owner_bytes: FilterParamValue.pubkey(PROGRAM.market) },
-  });
-  const [listed, height] = await Promise.all([thru.accounts.list({ filter, page: new PageRequest({ pageSize: 200 }) }), thru.blocks.getBlockHeight()]);
+async function finishedDrops(known?: string[]) {
+  const [addresses, height] = await Promise.all([known ?? firstPage(DROP_SIZE), thru.blocks.getBlockHeight()]);
   const out = [];
-  for (const row of listed.accounts) {
-    const acc = await thru.accounts.get(row.address.toThruFmt());
+  for (const address of addresses) {
+    const acc = await thru.accounts.get(address);
     const d = acc.data?.data ? decodeDrop(acc.data.data) : null;
     if (d?.open && ((d.endSlot && height.finalized > d.endSlot) || (d.supply && d.minted >= d.supply))) out.push(d);
   }
@@ -108,8 +111,8 @@ async function submit(by: Signer, call: WalletCall) {
   throw new Error("settle was sent but never confirmed");
 }
 
-/** One pass: settle whatever has closed. Returns what it settled. */
-export async function settleClosed(): Promise<string[]> {
+/** One pass: settle whatever has closed, among `auctions` when given. Returns what it settled. */
+export async function settleClosed(auctions?: string[]): Promise<string[]> {
   const by = await signer();
   if (!by) return [];
   const config = await readConfig(thru);
@@ -120,7 +123,7 @@ export async function settleClosed(): Promise<string[]> {
   };
 
   const settled: string[] = [];
-  for (const a of await closedAuctions()) {
+  for (const a of await closedAuctions(auctions)) {
     if ((keeper.failures.get(a.nft) ?? 0) >= GIVE_UP) continue;
     try {
       const piece = { address: a.nft, mint: a.mint, name: a.nft };
@@ -139,12 +142,12 @@ export async function settleClosed(): Promise<string[]> {
   return settled;
 }
 
-/** One pass: hand the mint key back for every drop that is over. Returns the collections. */
-export async function closeFinished(): Promise<string[]> {
+/** One pass: hand the mint key back for every drop that is over, among `drops` when given. Returns the collections. */
+export async function closeFinished(drops?: string[]): Promise<string[]> {
   const by = await signer();
   if (!by) return [];
   const closed: string[] = [];
-  for (const d of await finishedDrops()) {
+  for (const d of await finishedDrops(drops)) {
     const key = `drop:${d.mint}`;
     if ((keeper.failures.get(key) ?? 0) >= GIVE_UP) continue;
     try {

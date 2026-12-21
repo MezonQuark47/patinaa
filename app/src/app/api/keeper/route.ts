@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 
 import { closeFinished, keeperAddress, settleClosed } from "@/chain/keeper";
+import { getAuctions, getDrops } from "@/chain/server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -25,8 +26,11 @@ export async function GET(req: Request) {
   const keeper = await keeperAddress();
   if (!keeper) return Response.json({ error: "PATINA_KEEPER_KEY is missing or is not a 64-character hex key" }, { status: 503 });
   try {
-    const closed = await closeFinished();
-    const settled = await settleClosed();
+    // The site's lists know where the real drops and auctions are among the test robot's leftovers;
+    // if they cannot be read right now, the keeper looks for itself.
+    const [drops, auctions] = await Promise.all([getDrops().catch(() => null), getAuctions().catch(() => null)]);
+    const closed = await closeFinished(drops?.filter((d) => d.open).map((d) => d.address));
+    const settled = await settleClosed(auctions?.filter((a) => BigInt(a.bid) > 0n).map((a) => a.address));
     return Response.json({ keeper, closed, settled }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     return Response.json({ error: String(err).slice(0, 200) }, { status: 502 });
