@@ -21,7 +21,7 @@ export default async function DropsPage() {
 
   return (
     <>
-      <LiveRefresh kinds={["minted"]} />
+      <LiveRefresh kinds={["minted", "drop_opened", "drop_closed"]} />
       <PageHead
         title="Drops"
         aside={

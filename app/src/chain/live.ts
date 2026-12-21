@@ -5,7 +5,7 @@ import { createThruClient } from "@thru/sdk/client";
 import { encodeSignature } from "@thru/sdk/helpers";
 
 import { PROGRAM, RPC_URL } from "./network";
-import { MARKET_EVENTS, REAL_EVENTS, decodeEvent, getHeight, pieceOf, remembered, type ActivityRow, type Piece } from "./server";
+import { MARKET_EVENTS, REAL_EVENTS, coverOf, decodeEvent, getHeight, pieceOf, remembered, type ActivityRow, type Piece } from "./server";
 
 export type LiveRow = ActivityRow & { id: string };
 
@@ -89,11 +89,11 @@ export function recentEvents(): Promise<LiveRow[]> {
         piece: null,
       });
     }
-    const nfts = [...new Set(rows.map((r) => r.nft))];
+    const nfts = [...new Set(rows.map((r) => coverOf(r.kind, r.nft)))];
     const pieces = new Map<string, Piece | null>();
     for (let i = 0; i < nfts.length; i += AT_ONCE) {
       await Promise.all(nfts.slice(i, i + AT_ONCE).map(async (nft) => pieces.set(nft, await pieceFor(nft))));
     }
-    return rows.map((r) => ({ ...r, piece: pieces.get(r.nft) ?? null }));
+    return rows.map((r) => ({ ...r, piece: pieces.get(coverOf(r.kind, r.nft)) ?? null }));
   });
 }

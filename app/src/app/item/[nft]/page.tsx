@@ -45,6 +45,11 @@ const EVENT: Record<Mark["kind"], string> = {
   bid: "Bid",
   unsold: "Auction ended",
   moved: "Transfer",
+  // About the whole collection, so never in one piece's history; listed to keep the names complete.
+  collection_offered: "Collection offer",
+  collection_unoffered: "Offer cancelled",
+  drop_opened: "Drop opened",
+  drop_closed: "Drop closed",
 };
 
 export default async function ItemPage(props: PageProps<"/item/[nft]">) {

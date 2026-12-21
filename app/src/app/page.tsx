@@ -1,4 +1,4 @@
-import { getChainClock, getHeight, marketEvents } from "@/chain/server";
+import { getChainClock, getHeight, siteEvents } from "@/chain/server";
 import { Vitrine, type ChainPulse } from "@/components/landing/vitrine/Vitrine";
 import { Colophon } from "@/components/shell/Colophon";
 
@@ -9,7 +9,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Distinct market transactions in the last day; the page doesn't wait more than a moment for them. */
 async function settledToday(): Promise<number | null> {
-  const rows = await Promise.race([marketEvents(), new Promise<null>((r) => setTimeout(() => r(null), 2_500))]).catch(() => null);
+  const rows = await Promise.race([siteEvents(), new Promise<null>((r) => setTimeout(() => r(null), 2_500))]).catch(() => null);
   if (!rows) return null;
   const since = Date.now() - DAY_MS;
   return new Set(rows.filter((r) => r.at !== null && r.at >= since).map((r) => r.signature)).size;

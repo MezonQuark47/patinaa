@@ -7,6 +7,7 @@ import { decodeAddress, encodeAddress, encodeSignature } from "@thru/sdk/helpers
 
 import { platePath } from "@/lib/media";
 
+import { COLLECTION_KINDS } from "./kinds";
 import {
   AUCTION_SIZE,
   COLL_OFFER_SIZE,
@@ -91,7 +92,7 @@ function remember(key: string, value: Promise<unknown>): Entry {
  * Single-account reads stay in memory: they are cheap, and there are many.
  */
 const SHARED_KEY =
-  /^(listings|market-history|history:|activity|offers|auctions|collections|collection-rows|search-index|collection-offers|drops|collection-detail:|collection:|drop:|detail:|holdings:)/;
+  /^(listings|market-history|history:|studio-mints|activity|offers|auctions|collections|collection-rows|search-index|collection-offers|drops|collection-detail:|collection:|drop:|detail:|holdings:)/;
 
 // The data cache stores JSON, which has no bigint; tag them on the way in and back out.
 const BIG = "\u0000big:";
@@ -150,14 +151,18 @@ export const remembered = cached;
 const RETRY_WAIT_MS = 1_500;
 const RETRY_BUDGET_MS = 5_000;
 
+/** A dropped connection or a node that is briefly unavailable; worth one more try, unlike a bad request. */
+const passing = (err: unknown) => /fetch failed|ECONNRESET|socket hang up|\[unavailable\]|\[unknown\]/i.test(String(err));
+
 async function retry<T>(fn: () => Promise<T>): Promise<T> {
   const started = Date.now();
   for (let i = 0; ; i++) {
     try {
       return await fn();
     } catch (err) {
-      if (!isThruRateLimitError(err) || i >= 3) throw err;
-      const wait = Math.min(RETRY_WAIT_MS, (err.retryAfterSeconds ?? 0.5) * 1000) + i * 200;
+      const limited = isThruRateLimitError(err);
+      if ((!limited && !passing(err)) || i >= 3) throw err;
+      const wait = Math.min(RETRY_WAIT_MS, limited ? (err.retryAfterSeconds ?? 0.5) * 1000 : 500) + i * 200;
       if (Date.now() - started + wait > RETRY_BUDGET_MS) throw err;
       await new Promise((r) => setTimeout(r, wait));
     }
@@ -426,7 +431,11 @@ export type Mark = {
     | "auctioned"
     | "bid"
     | "unsold"
-    | "moved";
+    | "moved"
+    | "collection_offered"
+    | "collection_unoffered"
+    | "drop_opened"
+    | "drop_closed";
   actor: string | null;
   price: string | null;
   currency: Currency | null;
@@ -442,8 +451,15 @@ const EVENT_KIND: Record<number, Mark["kind"]> = {
   7: "auctioned",
   8: "bid",
   9: "unsold",
+  12: "collection_offered",
+  13: "collection_unoffered",
+  15: "drop_opened",
   16: "minted",
+  17: "drop_closed",
 };
+
+/** The piece that stands for an event in a list: the piece itself, or the first of the collection. */
+export const coverOf = (kind: Mark["kind"], nft: string) => (COLLECTION_KINDS.has(kind) ? nftAddress(nft, 0n) : nft);
 
 type MarketEvent = { kind: Mark["kind"]; currency: Currency | null; nft: string; actor: string; price: string };
 
@@ -760,7 +776,7 @@ export function getHoldings(owner: string): Promise<Holdings> {
 }
 
 /** Market-wide views built from the per-account reads; cheap to rebuild once those are warm. */
-const SHARED = ["market-index", "listings", "market-history", "activity", "offers", "auctions", "collections", "collection-rows", "search-index", "collection-offers", "drops"];
+const SHARED = ["market-index", "listings", "market-history", "studio-mints", "activity", "offers", "auctions", "collections", "collection-rows", "search-index", "collection-offers", "drops"];
 const SHARED_PREFIXES = ["collection-detail:", "collection:", "drop:"];
 
 /**
@@ -922,20 +938,94 @@ export function marketEvents(): Promise<MarketRow[]> {
     const current = (BigInt(height) / STRETCH_SLOTS) * STRETCH_SLOTS;
     const finished: bigint[] = [];
     if (!BUILDING) for (let start = (MARKET_FROM_SLOT / STRETCH_SLOTS) * STRETCH_SLOTS; start < current; start += STRETCH_SLOTS) finished.unshift(start);
+    // Two stretches at a time, and one the node will not answer now is left out of this copy, not all of them.
     const [latest, older] = await Promise.all([
       eventsBetween(current, null),
-      pool(finished, 4, (start) => cached(`history:${start}`, DAY_MS, () => eventsBetween(start, start + STRETCH_SLOTS))),
+      pool(finished, 2, (start) =>
+        cached(`history:${start}`, DAY_MS, () => eventsBetween(start, start + STRETCH_SLOTS)).catch(() => [] as MarketRow[]),
+      ),
     ]);
     return [...latest, ...older.flat()];
   });
 }
 
+/** When each slot's block was made. That never changes, so each is asked for once. */
+const slotTimes: Map<string, number> = ((globalThis as { __patinaSlotTimes?: Map<string, number> }).__patinaSlotTimes ??= new Map());
+
+/** A slot's block time from the node, or the clock's estimate when the node has none. */
+async function slotTime(slot: bigint, c: Clock | null): Promise<number | null> {
+  const key = String(slot);
+  const known = slotTimes.get(key);
+  if (known !== undefined) return known;
+  try {
+    const metrics = (await retry(() => thru.ctx.query.getSlotMetrics({ slot }, thru.ctx.callOptions))) as {
+      blockTimestamp?: { seconds: bigint; nanos: number };
+    };
+    const t = metrics.blockTimestamp;
+    if (!t) return timeOf(c, slot);
+    const ms = Number(t.seconds) * 1000 + Math.floor(t.nanos / 1e6);
+    slotTimes.set(key, ms);
+    if (slotTimes.size > 5_000) slotTimes.delete(slotTimes.keys().next().value!);
+    return ms;
+  } catch {
+    return timeOf(c, slot);
+  }
+}
+
+/**
+ * A creator minting from the studio calls the NFT program alone, which emits
+ * no events, so those mints are read from each collection's own history: a
+ * call that wrote the collection and one of its pieces, the first such call
+ * for each piece. The collection's authority made it. A mint through a drop is
+ * in the market's events already.
+ */
+function studioMints(): Promise<MarketRow[]> {
+  return cached("studio-mints", 60_000, async () => {
+    const [collections, c] = await Promise.all([getCollections(), clock()]);
+    const found = await pool(collections, 4, async ({ address: mint }): Promise<MarketRow[]> => {
+      const acc = await account(mint).catch(() => null);
+      const m = acc?.owner === PROGRAM.nft ? decodeNftMint(acc.data) : null;
+      // While a drop holds the mint key, every mint goes through the market and has its event.
+      if (!m || m.authority === dropAddress(mint)) return [];
+      const pieces = new Set(Array.from({ length: Math.min(Number(m.nextId), PIECES_PER_COLLECTION) }, (_, i) => nftAddress(mint, BigInt(i))));
+      const rows: MarketRow[] = [];
+      const seen = new Set<string>();
+      const txs = (await historyOf(mint, 50)).filter((tx) => !failed(tx)).sort((a, b) => Number(BigInt(a.slot ?? 0) - BigInt(b.slot ?? 0)));
+      for (const tx of txs) {
+        const wrote = (tx.readWriteAccounts ?? []).map((key) => key.toThruFmt());
+        // Only a mint writes to the collection itself (its next id); a listing or a sale only reads it.
+        if (!wrote.includes(mint)) continue;
+        for (const nft of wrote) {
+          if (!pieces.has(nft) || seen.has(nft)) continue;
+          seen.add(nft);
+          const signature = tx.getSignature()?.toThruFmt() ?? "";
+          const at = tx.slot === undefined ? null : await slotTime(tx.slot, c);
+          rows.push({ kind: "minted", nft, actor: m.authority, price: "0", currency: null, signature, slot: String(tx.slot ?? ""), at });
+        }
+      }
+      return rows;
+    });
+    return found.flat();
+  });
+}
+
+/**
+ * Everything that happened on Patinaa, newest first: the market's events and
+ * the studio's mints. A drop mint shows up in both; its market event stays.
+ */
+export async function siteEvents(): Promise<MarketRow[]> {
+  const [market, studio] = await Promise.all([marketEvents(), studioMints().catch(() => [] as MarketRow[])]);
+  const traded = new Set(market.map((e) => `${e.signature}:${e.nft}`));
+  const extra = studio.filter((e) => !traded.has(`${e.signature}:${e.nft}`));
+  return [...market, ...extra].sort((a, b) => Number(BigInt(b.slot || "0") - BigInt(a.slot || "0")));
+}
+
 export function getActivity(): Promise<ActivityRow[]> {
   return cached("activity", 30_000, async () => {
-    const rows = (await marketEvents()).slice(0, 100);
+    const rows = (await siteEvents()).slice(0, 100);
     const pieces = new Map<string, Piece | null>();
-    await pool([...new Set(rows.map((r) => r.nft))], READS, async (nft) => pieces.set(nft, await piece(nft)));
-    return rows.map((r) => ({ ...r, piece: pieces.get(r.nft) ?? null }));
+    await pool([...new Set(rows.map((r) => coverOf(r.kind, r.nft)))], READS, async (nft) => pieces.set(nft, await piece(nft)));
+    return rows.map((r) => ({ ...r, piece: pieces.get(coverOf(r.kind, r.nft)) ?? null }));
   });
 }
 
