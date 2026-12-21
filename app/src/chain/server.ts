@@ -91,7 +91,7 @@ function remember(key: string, value: Promise<unknown>): Entry {
  * Single-account reads stay in memory: they are cheap, and there are many.
  */
 const SHARED_KEY =
-  /^(listings|market-events|activity|offers|auctions|collections|collection-rows|search-index|collection-offers|drops|collection-detail:|collection:|drop:|detail:|holdings:)/;
+  /^(listings|market-window|activity|offers|auctions|collections|collection-rows|search-index|collection-offers|drops|collection-detail:|collection:|drop:|detail:|holdings:)/;
 
 // The data cache stores JSON, which has no bigint; tag them on the way in and back out.
 const BIG = "\u0000big:";
@@ -211,6 +211,35 @@ async function addressesOwnedBy(program: string, size: number, max = 1000): Prom
   return out;
 }
 
+/** The kinds of market account there are only a handful of. */
+const FEW = [LISTING_SIZE, COLLECTION_SIZE, OFFER_SIZE, COLL_OFFER_SIZE, DROP_SIZE];
+
+/**
+ * Whatever size it is asked for, the node walks every account the market owns,
+ * about a thousand to a page, and Thru's test robot has left tens of thousands
+ * of listings, auctions and profiles behind. So the kinds there are few of are
+ * found together in one walk that every view shares, not in a walk each.
+ */
+function fewAccounts(): Promise<Record<number, string[]>> {
+  return cached("market-accounts", 15_000, async () => {
+    const filter = new Filter({
+      expression: `account.meta.owner.value == params.owner_bytes && (${FEW.map((size) => `account.meta.data_size == uint(${size})`).join(" || ")})`,
+      params: { owner_bytes: FilterParamValue.pubkey(PROGRAM.market) },
+    });
+    const out: Record<number, string[]> = Object.fromEntries(FEW.map((size) => [size, []]));
+    let pageToken: string | undefined;
+    let pages = 0;
+    do {
+      const res = await retry(() => thru.accounts.list({ filter, page: new PageRequest({ pageSize: 1000, pageToken }) }));
+      for (const a of res.accounts) out[Number(a.meta?.dataSize)]?.push(a.address.toThruFmt());
+      pageToken = res.page?.nextPageToken || undefined;
+    } while (pageToken && ++pages < 2_000);
+    return out;
+  });
+}
+
+const fewOfSize = (size: number) => fewAccounts().then((by) => by[size] ?? []);
+
 export type Piece = {
   address: string;
   mint: string;
@@ -297,7 +326,7 @@ async function allListings(): Promise<ListingView[]> {
   return cached("listings", 6_000, async () => {
     // Listings from before 3.0 keep the shorter layout until they are relisted or repriced.
     const [v1, v2, c, height] = await Promise.all([
-      addressesOwnedBy(PROGRAM.market, LISTING_SIZE),
+      fewOfSize(LISTING_SIZE),
       addressesOwnedBy(PROGRAM.market, LISTING_V2_SIZE),
       clock(),
       getHeight(),
@@ -674,7 +703,7 @@ export function getHoldings(owner: string): Promise<Holdings> {
 }
 
 /** Market-wide views built from the per-account reads; cheap to rebuild once those are warm. */
-const SHARED = ["listings", "market-events", "activity", "offers", "auctions", "collections", "collection-rows", "search-index", "collection-offers", "drops"];
+const SHARED = ["market-accounts", "listings", "market-window", "activity", "offers", "auctions", "collections", "collection-rows", "search-index", "collection-offers", "drops"];
 const SHARED_PREFIXES = ["collection-detail:", "collection:", "drop:"];
 
 /**
@@ -754,35 +783,121 @@ export type ActivityRow = MarketEvent & {
 export type MarketRow = Omit<ActivityRow, "piece">;
 
 /**
- * Every market event, newest first, up to 2,000 deep. Past that the history
- * wants an indexer of its own. Ten pages of the event index make this one of
- * the dearest views to build, so it is kept for half a minute.
+ * Thru keeps a test robot running on betanet that takes a fresh wallet through
+ * every program it can find, every few seconds. Here it mints a one-off piece
+ * whose whole metadata is an inline name, lists it, reprices it, pulls it, then
+ * opens an auction and cancels it. None of that is trading, so the feeds leave
+ * it out.
  */
-export function marketEvents(): Promise<MarketRow[]> {
-  return cached("market-events", 30_000, async () => {
+const ROBOT_URI = /^data:application\/json,\{"name":"Patina v\d+ Piece"\}$/;
+/** The robot's run on each piece, step by step, with the raw THRU price each step carries. */
+const ROBOT_RUN: [Mark["kind"], string][] = [
+  ["listed", "1000000"],
+  ["repriced", "2000000"],
+  ["withdrawn", "2000000"],
+  ["auctioned", "1000000"],
+  ["unsold", "1000000"],
+];
+const ROBOT_RUN_MS = 2 * 60_000;
+
+/** Pieces already checked against the robot's metadata. A piece keeps its metadata, so the answer holds. */
+const robotPieces: Map<string, boolean> = ((globalThis as { __patinaRobot?: Map<string, boolean> }).__patinaRobot ??= new Map());
+
+async function isRobotPiece(nft: string): Promise<boolean> {
+  const known = robotPieces.get(nft);
+  if (known !== undefined) return known;
+  const acc = await raw(nft).catch(() => undefined);
+  // A read that failed is not an answer: show the row now and ask again next time.
+  if (acc === undefined) return false;
+  const state = acc && acc.owner === PROGRAM.nft && acc.data.length === NFT_SIZE ? decodeNft(acc.data) : null;
+  const robot = Boolean(state && ROBOT_URI.test(state.uri));
+  robotPieces.set(nft, robot);
+  if (robotPieces.size > 20_000) robotPieces.delete(robotPieces.keys().next().value!);
+  return robot;
+}
+
+/** What the robot check needs to know about an event: who signed it and who paid for it. */
+export type Signed = Pick<MarketEvent, "kind" | "nft" | "actor" | "price" | "currency"> & { at: number | null; paidBy: string | null };
+
+function isRobotRun(steps: Signed[]) {
+  if (steps.length !== ROBOT_RUN.length || steps.some((s) => s.at === null || s.actor !== steps[0].actor || s.currency !== "THRU")) return false;
+  const inOrder = [...steps].sort((a, b) => a.at! - b.at!);
+  const same = inOrder.every((s, i) => s.kind === ROBOT_RUN[i][0] && s.price === ROBOT_RUN[i][1]);
+  return same && inOrder[inOrder.length - 1].at! - inOrder[0].at! < ROBOT_RUN_MS;
+}
+
+/**
+ * The pieces in these events that are the robot's. Only a wallet paying its
+ * own fee can be the robot (a passkey wallet's session key pays for its
+ * owner). A piece that went through the robot's exact run, the same steps at
+ * the same prices within a couple of minutes, is taken as the robot's without
+ * a read; any other piece such a wallet traded is checked once against the
+ * robot's metadata.
+ */
+export async function robotNfts(events: Signed[]): Promise<Set<string>> {
+  const runs = new Map<string, Signed[]>();
+  for (const e of events) if (e.paidBy === e.actor) runs.set(e.nft, [...(runs.get(e.nft) ?? []), e]);
+  const robot = new Set<string>();
+  const unsure: string[] = [];
+  for (const [nft, steps] of runs) {
+    if (robotPieces.get(nft) ?? isRobotRun(steps)) robot.add(nft);
+    else if (!robotPieces.has(nft)) unsure.push(nft);
+  }
+  await pool(unsure, READS, async (nft) => {
+    if (await isRobotPiece(nft)) robot.add(nft);
+  });
+  return robot;
+}
+
+type EventWindow = {
+  rows: MarketRow[];
+  /** When the oldest event the window reached happened; null when it reached the first one. */
+  since: number | null;
+  /** Events in the window that were the robot's. */
+  robot: number;
+};
+
+/**
+ * The newest 2,000 market events, newest first, with the robot's taken out.
+ * Past that the history wants an indexer of its own. Ten pages of the event
+ * index make this one of the dearest views to build, so it is kept for half a
+ * minute.
+ */
+function eventWindow(): Promise<EventWindow> {
+  return cached("market-window", 30_000, async () => {
     const filter = new Filter({
       expression: "event.program.value == params.address && event.payload_size == uint(74)",
       params: { address: FilterParamValue.pubkey(PROGRAM.market) },
     });
     const rows: MarketRow[] = [];
+    const signed: Signed[] = [];
     let pageToken: string | undefined;
     for (let page = 0; page < 10; page++) {
       const list = await retry(() => thru.events.list({ filter, page: new PageRequest({ pageSize: 200, pageToken }) }));
       for (const ev of list.events) {
         const e = ev.payload ? decodeEvent(ev.payload) : null;
         if (!e) continue;
-        rows.push({
-          ...e,
-          signature: ev.transactionSignature ? encodeSignature(ev.transactionSignature) : "",
-          slot: String(ev.slot ?? ""),
-          at: ev.blockTimestampNs ? Number(ev.blockTimestampNs / 1_000_000n) : null,
-        });
+        const at = ev.blockTimestampNs ? Number(ev.blockTimestampNs / 1_000_000n) : null;
+        rows.push({ ...e, signature: ev.transactionSignature ? encodeSignature(ev.transactionSignature) : "", slot: String(ev.slot ?? ""), at });
+        signed.push({ ...e, at, paidBy: ev.feePayer ? encodeAddress(ev.feePayer) : null });
       }
       pageToken = list.page?.nextPageToken || undefined;
       if (!pageToken) break;
     }
-    return rows;
+    const robot = await robotNfts(signed);
+    const kept = rows.filter((r) => !robot.has(r.nft));
+    return { rows: kept, since: pageToken ? (rows.at(-1)?.at ?? null) : null, robot: rows.length - kept.length };
   });
+}
+
+/** Every market event the window reaches, newest first, without the robot's. */
+export function marketEvents(): Promise<MarketRow[]> {
+  return eventWindow().then((w) => w.rows);
+}
+
+/** How far back the market events reach, and how many of them the robot made. */
+export function eventReach(): Promise<Omit<EventWindow, "rows">> {
+  return eventWindow().then(({ since, robot }) => ({ since, robot }));
 }
 
 export function getActivity(): Promise<ActivityRow[]> {
@@ -933,7 +1048,7 @@ export type CollectionSummary = {
 
 /** Every collection that has given itself a name on chain. */
 async function namedMints(): Promise<string[]> {
-  const addresses = await addressesOwnedBy(PROGRAM.market, COLLECTION_SIZE);
+  const addresses = await fewOfSize(COLLECTION_SIZE);
   const rows = await pool(addresses, READS, async (address) => {
     const acc = await account(address);
     return acc?.owner === PROGRAM.market ? (decodeCollection(acc.data)?.mint ?? null) : null;
@@ -1009,10 +1124,10 @@ export type OfferView = {
   expiresAt: number | null;
 };
 
-/** Open offers across the market. Offers are few, so a full scan stays cheap. */
+/** Open offers across the market. */
 export function getOffers(): Promise<OfferView[]> {
   return cached("offers", 6_000, async () => {
-    const [addresses, c, height] = await Promise.all([addressesOwnedBy(PROGRAM.market, OFFER_SIZE), clock(), getHeight()]);
+    const [addresses, c, height] = await Promise.all([fewOfSize(OFFER_SIZE), clock(), getHeight()]);
     const rows = await pool(addresses, READS, async (address) => {
       const acc = await account(address);
       const o = acc && decodeOffer(acc.data);
@@ -1161,7 +1276,7 @@ export type CollectionOfferView = {
 /** Open collection offers across the market, best price first. */
 export function getCollectionOffers(): Promise<CollectionOfferView[]> {
   return cached("collection-offers", 6_000, async () => {
-    const [addresses, c, height] = await Promise.all([addressesOwnedBy(PROGRAM.market, COLL_OFFER_SIZE), clock(), getHeight()]);
+    const [addresses, c, height] = await Promise.all([fewOfSize(COLL_OFFER_SIZE), clock(), getHeight()]);
     const rows = await pool(addresses, READS, async (address) => {
       const acc = await account(address);
       const o = acc && decodeCollectionOffer(acc.data);
@@ -1290,7 +1405,7 @@ const PHASE_ORDER: Record<DropPhase, number> = { public: 0, allowlist: 1, upcomi
 /** Every drop the market has run, live ones first. */
 export function getDrops(): Promise<DropView[]> {
   return cached("drops", 8_000, async () => {
-    const [addresses, c, height] = await Promise.all([addressesOwnedBy(PROGRAM.market, DROP_SIZE), clock(), dropHeight()]);
+    const [addresses, c, height] = await Promise.all([fewOfSize(DROP_SIZE), clock(), dropHeight()]);
     const rows = await pool(addresses, READS, async (address) => {
       const acc = await account(address);
       const d = acc && decodeDrop(acc.data);

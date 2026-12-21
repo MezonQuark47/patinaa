@@ -15,8 +15,12 @@ const WORDS = ["Patinaa", "IN PLAIN\nSIGHT", "BOUND\nTOGETHER", "YOURS\nALONE", 
 const RAIL = ["Patinaa", "In plain sight", "Bound together", "Yours alone", "Step inside"];
 const STOPS = [0.12, 0.34, 0.56, 0.78];
 
-/** `settled`: market program transactions in the last 24 hours, or null when the chain did not answer in time. */
-export type ChainPulse = { height: string | null; msPerSlot: number; loadedAt: number; settled: number | null };
+/**
+ * `settled`: market program transactions over `settledOver` ("24 h" unless the
+ * event history the page reads covers less), or null when the chain did not
+ * answer in time.
+ */
+export type ChainPulse = { height: string | null; msPerSlot: number; loadedAt: number; settled: number | null; settledOver: string };
 
 export function Vitrine({ chain }: { chain: ChainPulse }) {
   const root = useRef<HTMLDivElement>(null);
@@ -233,7 +237,7 @@ export function Vitrine({ chain }: { chain: ChainPulse }) {
                   <dd>Set by creators</dd>
                 </div>
                 <div>
-                  <dt>Transactions, last 24 h</dt>
+                  <dt>Transactions, last {chain.settledOver}</dt>
                   <dd>
                     <Settled initial={chain.settled} />
                   </dd>

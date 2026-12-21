@@ -2,10 +2,10 @@ import "server-only";
 
 import { Filter, FilterParamValue, PageRequest, isThruRateLimitError } from "@thru/sdk";
 import { createThruClient } from "@thru/sdk/client";
-import { encodeSignature } from "@thru/sdk/helpers";
+import { encodeAddress, encodeSignature } from "@thru/sdk/helpers";
 
 import { PROGRAM, RPC_URL } from "./network";
-import { decodeEvent, pieceOf, remembered, type ActivityRow, type Piece } from "./server";
+import { decodeEvent, pieceOf, remembered, robotNfts, type ActivityRow, type Piece, type Signed } from "./server";
 
 export type LiveRow = ActivityRow & { id: string };
 
@@ -51,26 +51,32 @@ async function newestEvents() {
 }
 
 /**
- * The newest market events, newest first, with their pieces. Open tabs ask for
- * this every so often and the CDN answers almost all of them, so the chain is
- * read about once per cache window however many tabs are open.
+ * The newest market events, newest first, with their pieces, leaving out Thru's
+ * test robot. Open tabs ask for this every so often and the CDN answers almost
+ * all of them, so the chain is read about once per cache window however many
+ * tabs are open.
  */
 export function recentEvents(): Promise<LiveRow[]> {
   return remembered("live", 10_000, async () => {
     const list = await newestEvents();
-    const rows: LiveRow[] = [];
+    const all: LiveRow[] = [];
+    const signed: Signed[] = [];
     for (const ev of list.events) {
       const e = ev.payload ? decodeEvent(ev.payload) : null;
       if (!e) continue;
-      rows.push({
+      const at = ev.blockTimestampNs ? Number(ev.blockTimestampNs / 1_000_000n) : Date.now();
+      all.push({
         ...e,
         id: ev.id,
         signature: ev.transactionSignature ? encodeSignature(ev.transactionSignature) : "",
         slot: String(ev.slot ?? ""),
-        at: ev.blockTimestampNs ? Number(ev.blockTimestampNs / 1_000_000n) : Date.now(),
+        at,
         piece: null,
       });
+      signed.push({ ...e, at, paidBy: ev.feePayer ? encodeAddress(ev.feePayer) : null });
     }
+    const robot = await robotNfts(signed);
+    const rows = all.filter((r) => !robot.has(r.nft));
     const nfts = [...new Set(rows.map((r) => r.nft))];
     const pieces = new Map<string, Piece | null>();
     for (let i = 0; i < nfts.length; i += AT_ONCE) {
